@@ -13,17 +13,18 @@ public import CollatzPosDens.Recipe.PhLogRatio
 /-!
 # The ratio bound for the mixing part of the propagation majorant
 
-For every integer `j ≥ N_* = 9853` the mixing part `E_j^mx` of the propagation majorant
+For every integer `j ≥ N_* = 9690` the mixing part `E_j^mx` of the propagation majorant
 decays geometrically:
-$$\mathsf E^{\mathrm{mx}}_{j+1} \le \frac{990945}{10^6}\,\mathsf E^{\mathrm{mx}}_j.$$
+$$\mathsf E^{\mathrm{mx}}_{j+1} \le \frac{99096}{10^5}\,\mathsf E^{\mathrm{mx}}_j.$$
 
-Write `γ = a_mx(b) - 1/2 = 19/20`, `ℓ = 12 log 2`, `λ = log 𝗀`, `P = u_b ℓ + v_b > 0` and
+Write `γ = a_mx(b) - 1/2 = 19/20`, `ℓ = 12 log 2 + 110 log 𝗀`, `λ = log 𝗀`,
+`P = u_b ℓ + v_b > 0` and
 `Q = u_b λ > 0`. The quotient `E_{j+1}^mx / E_j^mx` equals
 `(1 + 1/j)^{5/2} 𝗀^{-γ} (P + (j+1)Q)/(P + jQ)`, and the affine factor is at most `1 + 1/j`
 because `P ≥ 0`. Hence the quotient is at most `exp((7/2) log(1 + 1/j) - γλ) ≤ exp(-y₀)` with
-`y₀ = 9097/10^6`, using `log(1 + s) ≤ s` and the enclosure
+`y₀ = 9091/10^6`, using `log(1 + s) ≤ s` and the enclosure
 `CollatzPosDens.log_growthRatio_mem_Ioo` of `λ`. Finally `exp y₀` is bounded below by its Taylor
-polynomial `S` of degree `4`, and `(990945/10^6) S ≥ 1`.
+polynomial `S` of degree `4`, and `(99096/10^5) S ≥ 1`.
 
 ## Main results
 
@@ -37,22 +38,22 @@ namespace CollatzPosDens
 
 open Real
 
-/-- The ratio factor `(1 + 1/j)^{7/2} 𝗀^{-(a_mx(b) - 1/2)}` is at most `990945/10^6` for
+/-- The ratio factor `(1 + 1/j)^{7/2} 𝗀^{-(a_mx(b) - 1/2)}` is at most `99096/10^5` for
 `N_* ≤ j`. -/
 private lemma one_add_inv_rpow_mul_growthRatio_rpow_le {j : ℕ} (hj : generationThreshold ≤ j) :
     (1 + 1 / (j : ℝ)) ^ (7 / 2 : ℝ) * (growthRatio : ℝ) ^ (-((amix .b : ℝ) - 1 / 2)) ≤
-      990945 / 10 ^ 6 := by
+      99096 / 10 ^ 5 := by
   rw [generationThreshold_def] at hj
-  have hj' : (9853 : ℝ) ≤ j := by exact_mod_cast hj
+  have hj' : (9690 : ℝ) ≤ j := by exact_mod_cast hj
   have hjpos : (0 : ℝ) < j := by linarith
   have hu : (0 : ℝ) < 1 + 1 / (j : ℝ) := by positivity
-  have hlogu : log (1 + 1 / (j : ℝ)) ≤ 1 / 9853 := by
+  have hlogu : log (1 + 1 / (j : ℝ)) ≤ 1 / 9690 := by
     refine (log_le_sub_one_of_pos hu).trans ?_
     rw [add_sub_cancel_left]
     exact one_div_le_one_div_of_le (by norm_num) hj'
   have hlam := (log_growthRatio_mem_Ioo).1
   rw [rpow_def_of_pos hu, rpow_def_of_pos growthRatio_cast_pos, ← exp_add, amix_cast_b]
-  set y₀ : ℝ := 9097 / 10 ^ 6
+  set y₀ : ℝ := 9091 / 10 ^ 6
   have hexp : rexp (log (1 + 1 / (j : ℝ)) * (7 / 2) +
       log (growthRatio : ℝ) * -(29 / 20 - 1 / 2)) ≤ rexp (-y₀) := by
     apply exp_le_exp.2
@@ -62,32 +63,34 @@ private lemma one_add_inv_rpow_mul_growthRatio_rpow_le {j : ℕ} (hj : generatio
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hS
   refine hexp.trans ?_
   rw [exp_neg, inv_le_iff_one_le_mul₀ (exp_pos _)]
-  have hpos : (0 : ℝ) ≤ 990945 / 10 ^ 6 := by norm_num
+  have hpos : (0 : ℝ) ≤ 99096 / 10 ^ 5 := by norm_num
   refine le_trans ?_ (mul_le_mul_of_nonneg_left hS hpos)
   simp only [y₀]
   norm_num
 
 /-- **Ratio bound for `E_j^mx`.** For every integer `j ≥ N_*`,
-`E_{j+1}^mx ≤ (990945/10^6) E_j^mx`. -/
+`E_{j+1}^mx ≤ (99096/10^5) E_j^mx`. -/
 @[collatz_pos_dens "lem_ph_tail_main_ratio"]
 theorem propagationMixingMajorant_succ_le {j : ℕ} (hj : generationThreshold ≤ j) :
-    propagationMixingMajorant (j + 1) ≤ 990945 / 10 ^ 6 * propagationMixingMajorant j := by
+    propagationMixingMajorant (j + 1) ≤ 99096 / 10 ^ 5 * propagationMixingMajorant j := by
   have hj1 : 1 ≤ j := le_trans (by rw [generationThreshold_def]; decide) hj
   have hjpos : (0 : ℝ) < j := by exact_mod_cast hj1
   have key := one_add_inv_rpow_mul_growthRatio_rpow_le hj
   set u : ℝ := 1 + 1 / (j : ℝ) with hu_def
   have hu : 0 < u := by positivity
-  set P : ℝ := 36 * (Hhist : ℝ) * fourierPrefactor .b * (2 : ℝ) ^ (-(12 * (amix .b : ℝ)))
+  set P : ℝ := 36 * (Hhist : ℝ) * fourierPrefactor .b * (2 : ℝ) ^ (-(12 * (amix .b : ℝ))) *
+    (growthRatio : ℝ) ^ (-(110 * (amix .b : ℝ)))
   have hP : 0 < P := by
     have hH : (0 : ℝ) < Hhist := by exact_mod_cast Hhist_pos
-    exact mul_pos (mul_pos (mul_pos (by norm_num) hH) (fourierPrefactor_pos .b))
-      (rpow_pos_of_pos (by norm_num) _)
+    exact mul_pos (mul_pos (mul_pos (mul_pos (by norm_num) hH) (fourierPrefactor_pos .b))
+      (rpow_pos_of_pos (by norm_num) _)) (rpow_pos_of_pos growthRatio_cast_pos _)
   set g : ℝ := (growthRatio : ℝ)
   have hg : 0 < g := growthRatio_cast_pos
   set γ : ℝ := (amix .b : ℝ) - 1 / 2
-  set ℓ : ℝ := 12 * log 2
+  set ℓ : ℝ := 12 * log 2 + 110 * log g
   set lam : ℝ := log g
-  have hℓ : 0 ≤ ℓ := mul_nonneg (by norm_num) (log_nonneg (by norm_num))
+  have hℓ : 0 ≤ ℓ := add_nonneg (mul_nonneg (by norm_num) (log_nonneg (by norm_num)))
+    (mul_nonneg (by norm_num) (log_nonneg one_lt_growthRatio_cast.le))
   have hL := bootU_mul_log_add_bootV_pos j
   have hU := bootU_pos .b
   have hV := bootV_pos .b
@@ -111,7 +114,7 @@ theorem propagationMixingMajorant_succ_le {j : ℕ} (hj : generationThreshold �
   rw [propagationMixingMajorant_def, propagationMixingMajorant_def]
   change P * ((j + 1 : ℕ) : ℝ) ^ (5 / 2 : ℝ) * g ^ (-(γ * ((j + 1 : ℕ) : ℝ))) *
       (bootU .b * (ℓ + ((j + 1 : ℕ) : ℝ) * lam) + bootV .b) ≤
-    990945 / 10 ^ 6 * (P * (j : ℝ) ^ (5 / 2 : ℝ) * g ^ (-(γ * j)) *
+    99096 / 10 ^ 5 * (P * (j : ℝ) ^ (5 / 2 : ℝ) * g ^ (-(γ * j)) *
       (bootU .b * (ℓ + j * lam) + bootV .b))
   rw [hpow, hgpow]
   have hA : 0 < P * (j : ℝ) ^ (5 / 2 : ℝ) * g ^ (-(γ * j)) :=
@@ -127,7 +130,7 @@ theorem propagationMixingMajorant_succ_le {j : ℕ} (hj : generationThreshold �
     _ = (u ^ (7 / 2 : ℝ) * g ^ (-γ)) *
           (P * (j : ℝ) ^ (5 / 2 : ℝ) * g ^ (-(γ * j)) * (bootU .b * (ℓ + j * lam) + bootV .b)) := by
           rw [hu72]; ring
-    _ ≤ 990945 / 10 ^ 6 *
+    _ ≤ 99096 / 10 ^ 5 *
           (P * (j : ℝ) ^ (5 / 2 : ℝ) * g ^ (-(γ * j)) * (bootU .b * (ℓ + j * lam) + bootV .b)) := by
           gcongr
 

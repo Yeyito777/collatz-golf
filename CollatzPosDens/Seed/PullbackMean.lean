@@ -40,7 +40,7 @@ modulo `3^m`, and writing `w = w_{≤m} w'`, the offset satisfies
 lifted transfer `𝒯_{w,Q} g` is supported in the fibre of `pr_m(w)` under `π_{Q,m}`. Its sum over
 the fibre of `r` is therefore `0` when `pr_m(w) ≠ r`, and its total mass `3^Q 2^{-A(w)} ⟨g⟩_k`,
 with `⟨g⟩_k = residueAvg k g`, when `pr_m(w) = r`. Every selected tuple of generation
-`N_* = 9853 ≥ 1` fits below the conductor and has `|ŵ(τ)| > lb (scale 0) = 6618 ≥ 8`, since its
+`N_* = 9690 ≥ 1` fits below the conductor and has `|ŵ(τ)| > lb (scale 0) = 6618 ≥ 8`, since its
 first block lies in the central family at scale `scale 0 = 16544`, hence in `firstCrossing`;
 summing over the tuples gives the formula for the mass of `Ψ` on `Y`.
 

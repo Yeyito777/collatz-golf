@@ -22,16 +22,16 @@ public import CollatzPosDens.Transfer.ResidueGroup
 /-!
 # The sharp pairing estimate
 
-Let `t` be an odd positive integer, `n ≥ N_*`, `0 ≤ q ≤ 2 b_n`, let `𝓗' ⊆ 𝓗_n(t)` and
+Let `t` be an odd positive integer, `n ≥ N_*`, `0 ≤ 5 q ≤ 12 b_n`, let `𝓗' ⊆ 𝓗_n(t)` and
 `f : G_q → ℝ`. Then
 $$\sum_{h ∈ 𝓗'} ω(h)\,|f(R_h \bmod 3^q)| \le
   \mathcal H_{\mathrm{hist}}\, n^{5/2}\, \mathsf g^{n/2}\, ⟨|f|⟩_q.$$
 Grouping the histories by the residue `y = R_h mod 3^q` bounds the left side by
 `∑_y Hg_{n,q}(y) |f(y)| ≤ max_y (3^q Hg_{n,q}(y)) ⟨|f|⟩_q`. The histogram bound gives
-`3^q Hg_{n,q}(y) < (97/128) · 37170 √n 𝗀^{n/2} ∑_{j<n} (K_j + 3)`, and the sum of the shifted
-caps `∑_{j<n} (K_j + 3) < 1 + ∑_{j<n} (K_j + 3) < n^2/82` (valid for `n ≥ N_* = 9853`) turns
+`3^q Hg_{n,q}(y) < (97/128) · 37198 √n 𝗀^{n/2} ∑_{j<n} (K_j + 3)`, and the sum of the shifted
+caps `∑_{j<n} (K_j + 3) < 1 + ∑_{j<n} (K_j + 3) < 2 n^2/163` (valid for `n ≥ N_* = 9690`) turns
 this into `𝓗_hist n^{5/2} 𝗀^{n/2}`, by the exact comparison
-`97 · 37170 / (128 · 82) = 1802745/5248 ≤ 1805312/5248 = 344 = 𝓗_hist`.
+`97 · 37198 · 2 / (128 · 163) = 3608206/10432 ≤ 346 = 𝓗_hist`.
 
 ## Main results
 
@@ -127,14 +127,14 @@ theorem finsum_weight_mul_abs_le_of_three_pow_mul_residueHistogram_le {t : ℤ} 
         rw [residueAvg_def, ← Finset.sum_mul]
         field_simp
 
-/-- The sharp histogram bound: for an odd positive integer `t`, `n ≥ N_*`, `q ≤ 2 b_n` and
+/-- The sharp histogram bound: for an odd positive integer `t`, `n ≥ N_*`, `5 q ≤ 12 b_n` and
 `y ∈ G_q`, `3^q Hg_{n,q}(y) < 𝓗_hist n^{5/2} 𝗀^{n/2}`. -/
 theorem three_pow_mul_residueHistogram_lt_Hhist {t : ℤ} (hodd : Odd t) (ht : 0 < t) {n q : ℕ}
-    (hn : generationThreshold ≤ n) (hq : q ≤ 2 * scale n) (y : ResidueGroup q) :
+    (hn : generationThreshold ≤ n) (hq : 5 * q ≤ 12 * scale n) (y : ResidueGroup q) :
     (3 : ℝ) ^ q * residueHistogram t n q y <
       (Hhist : ℝ) * (n : ℝ) ^ (5 / 2 : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2) := by
   have hH := three_pow_mul_residueHistogram_lt hodd ht hn hq y
-  have hS := one_add_sum_cap_add_three_lt_sq_div_82 hn
+  have hS := one_add_sum_cap_add_three_lt_two_mul_sq_div_163 hn
   have hn1 : 1 ≤ n := le_trans (by rw [generationThreshold_def]; norm_num) hn
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn1
   have hpow : (n : ℝ) ^ (5 / 2 : ℝ) = (n : ℝ) ^ 2 * √(n : ℝ) := by
@@ -144,28 +144,28 @@ theorem three_pow_mul_residueHistogram_lt_Hhist {t : ℤ} (hodd : Odd t) (ht : 0
     refine Real.rpow_pos_of_pos ?_ _
     exact_mod_cast growthRatio_pos
   have hsq : 0 < √(n : ℝ) := Real.sqrt_pos.2 hn0
-  have hpos : (0 : ℝ) < 97 / 128 * 37170 * √(n : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2) := by
+  have hpos : (0 : ℝ) < 97 / 128 * 37198 * √(n : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2) := by
     positivity
   have hn2 : (0 : ℝ) ≤ (n : ℝ) ^ 2 * √(n : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2) := by
     positivity
   rw [hpow, Hhist_cast]
   calc (3 : ℝ) ^ q * residueHistogram t n q y
-      < 97 / 128 * 37170 * √(n : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2) *
+      < 97 / 128 * 37198 * √(n : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2) *
           ∑ j ∈ Finset.range n, ((cap j : ℝ) + 3) := hH
-    _ ≤ 97 / 128 * 37170 * √(n : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2) *
-          ((n : ℝ) ^ 2 / 82) := mul_le_mul_of_nonneg_left (by linarith) hpos.le
-    _ = 1802745 / 5248 * ((n : ℝ) ^ 2 * √(n : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2)) := by
+    _ ≤ 97 / 128 * 37198 * √(n : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2) *
+          (2 * (n : ℝ) ^ 2 / 163) := mul_le_mul_of_nonneg_left (by linarith) hpos.le
+    _ = 3608206 / 10432 * ((n : ℝ) ^ 2 * √(n : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2)) := by
         ring
-    _ ≤ 344 * ((n : ℝ) ^ 2 * √(n : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2)) :=
+    _ ≤ 346 * ((n : ℝ) ^ 2 * √(n : ℝ) * (growthRatio : ℝ) ^ ((n : ℝ) / 2)) :=
         mul_le_mul_of_nonneg_right (by norm_num) hn2
-    _ = 344 * ((n : ℝ) ^ 2 * √(n : ℝ)) * (growthRatio : ℝ) ^ ((n : ℝ) / 2) := by ring
+    _ = 346 * ((n : ℝ) ^ 2 * √(n : ℝ)) * (growthRatio : ℝ) ^ ((n : ℝ) / 2) := by ring
 
-/-- **Sharp pairing estimate**. For an odd positive integer `t`, `n ≥ N_*`, `q ≤ 2 b_n`,
+/-- **Sharp pairing estimate**. For an odd positive integer `t`, `n ≥ N_*`, `5 q ≤ 12 b_n`,
 a set `𝓗' ⊆ 𝓗_n(t)` of central histories and `f : G_q → ℝ`,
 `∑_{h ∈ 𝓗'} ω(h) |f(R_h mod 3^q)| ≤ 𝓗_hist n^{5/2} 𝗀^{n/2} ⟨|f|⟩_q`. -/
 @[collatz_pos_dens "lem_pairing_sharp"]
 theorem finsum_weight_mul_abs_le_Hhist {t : ℤ} (hodd : Odd t) (ht : 0 < t) {n q : ℕ}
-    (hn : generationThreshold ≤ n) (hq : q ≤ 2 * scale n)
+    (hn : generationThreshold ≤ n) (hq : 5 * q ≤ 12 * scale n)
     {H' : Set (Fin n → Word)} (hH' : H' ⊆ centralHistories t n)
     (f : ResidueGroup q → ℝ) :
     ∑ᶠ h ∈ H', ((concatWord h).weight : ℝ) *

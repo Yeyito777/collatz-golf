@@ -16,7 +16,7 @@ public import Mathlib.Data.Rat.Floor
 /-!
 # The conductor `q_*`
 
-The conductor of the recipe is the natural number `q_* := ⌈1668728 · (101/100)^{N_*}⌉`, the
+The conductor of the recipe is the natural number `q_* := ⌈1677050 · (101/100)^{N_*}⌉`, the
 ceiling of an exact rational number, where `N_*` is the generation threshold. The seed is built
 modulo `3^{q_*}`, and the only property of `q_*` the construction needs is that it dominates the
 total length `k_N + ∑_{j<N} h_{b_j}` of the words read in the first `N` generations, where `b_j`
@@ -25,11 +25,11 @@ are the scales, `k_n = ⌊b_n/4⌋` the residue levels and `h_b = b + ⌊3b/5⌋
 ## Main definitions
 
 * `CollatzPosDens.conductorAt`: the total length `k_N + ∑_{j<N} h_{b_j}` as a function of `N`.
-* `CollatzPosDens.conductor`: the conductor `q_* = ⌈1668728 · (101/100)^{N_*}⌉`.
+* `CollatzPosDens.conductor`: the conductor `q_* = ⌈1677050 · (101/100)^{N_*}⌉`.
 
 ## Main results
 
-* `CollatzPosDens.conductor_def`: `q_* = ⌈1668728 · (101/100)^{N_*}⌉`.
+* `CollatzPosDens.conductor_def`: `q_* = ⌈1677050 · (101/100)^{N_*}⌉`.
 * `CollatzPosDens.conductor_pos`: `0 < q_*`.
 
 ## Implementation notes
@@ -54,13 +54,13 @@ def conductorAt (N : ℕ) : ℕ := level N + ∑ j ∈ range N, hb (scale j)
 /-- The defining formula of `conductorAt`. -/
 theorem conductorAt_def (N : ℕ) : conductorAt N = level N + ∑ j ∈ range N, hb (scale j) := rfl
 
-/-- **The conductor** `q_* := ⌈1668728 · (101/100)^{N_*}⌉ ∈ ℕ`, the ceiling of an exact rational
+/-- **The conductor** `q_* := ⌈1677050 · (101/100)^{N_*}⌉ ∈ ℕ`, the ceiling of an exact rational
 number. -/
 @[collatz_pos_dens "def_qstar"]
-def conductor : ℕ := ⌈(1668728 : ℚ) * (101 / 100) ^ generationThreshold⌉₊
+def conductor : ℕ := ⌈(1677050 : ℚ) * (101 / 100) ^ generationThreshold⌉₊
 
-/-- The defining formula `q_* = ⌈1668728 · (101/100)^{N_*}⌉`. -/
-theorem conductor_def : conductor = ⌈(1668728 : ℚ) * (101 / 100) ^ generationThreshold⌉₊ := rfl
+/-- The defining formula `q_* = ⌈1677050 · (101/100)^{N_*}⌉`. -/
+theorem conductor_def : conductor = ⌈(1677050 : ℚ) * (101 / 100) ^ generationThreshold⌉₊ := rfl
 
 /- `q_*` is sealed: unfolding it lets elaboration try to evaluate `3^{q_*}` (for instance in
 `ResidueGroup conductor`) and exhaust the recursion depth. Rewrite with `conductor_def` where

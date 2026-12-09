@@ -131,6 +131,6 @@ theorem ncard_historyShift_image_lt {j : ℕ} (hj : covGen ≤ j) (X : ℝ) {t :
     push_cast at h'
     linarith
   exact hle'.trans_lt
-    (one_add_sum_cap_add_three_lt_sq_div_82 (selEnd_le_generationThreshold_range.2.trans hj))
+    (one_add_sum_cap_add_three_lt_sq_div_82 hj)
 
 end CollatzPosDens

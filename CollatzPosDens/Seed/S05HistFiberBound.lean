@@ -25,7 +25,7 @@ public import CollatzPosDens.Transfer.ResidueGroup
 # A fibre of the residue histogram
 
 Let `t` be an odd positive integer, let `N_* = generationThreshold` and `b_n = scale n`, and let
-`n ≥ N_*`, `0 ≤ q ≤ 2 b_n`, `y ∈ G_q = ResidueGroup q`, and let `D, A` be integers. Write
+`n ≥ N_*`, `0 ≤ 5 q ≤ 12 b_n`, `y ∈ G_q = ResidueGroup q`, and let `D, A` be integers. Write
 `𝓗_n(t) = centralHistories t n`, and for a history `h` write `D(h) = historyDepth h`,
 `A(h) = valSum (concatWord h)`, `R_h = historyEndpoint t h` and `ω(h) = weight (concatWord h)`.
 Then
@@ -39,11 +39,11 @@ length admissible from `t` with equal sources are equal, and a history is determ
 concatenated word. Hence at most `c/(W 3^q) + 1` of them are congruent to `y`, and the left side
 is at most `c + 3^q W`.
 
-Finally `W 16^{b_n} ≤ 16^{b_0}` with `b_0 = 16544` and `3^q ≤ 9^{b_n}`, so
-`3^q W ≤ 2^{66176} (9/16)^{b_n}`. With `f = ⌊b_n/5⌋`, the integer inequality
-`16 · 9^5 < 16^5` gives `(9/16)^{b_n} ≤ 16^{-f}`, and `b_n ≥ 16544 + 166 · 9853 = 1652142`
-gives `f ≥ 330428`, so `3^q W ≤ 2^{66176 - 4f} < 2^{-8}`, and the left side is less than
-`3/4 + 2^{-8} + 2^{-8} = 97/128`.
+Finally `W 16^{b_n} ≤ 16^{b_0}` with `b_0 = 16544` and `3^{5q} ≤ 3^{12 b_n}`, so
+`(3^q W)^5 ≤ 2^{330880} 3^{12 b_n} 16^{-5 b_n}`. With `f = ⌊b_n/2⌋`, the integer inequality
+`2 · 3^{24} ≤ 16^{10}` gives `3^{12 b_n} 16^{-5 b_n} ≤ 3^{12} 2^{-f}`, and
+`b_n ≥ 16544 + 166 · 9690 = 1625084` gives `f ≥ 812542`, so `(2^8 · 3^q W)^5 < 1`, and the left
+side is less than `3/4 + 2^{-8} + 2^{-8} = 97/128`.
 
 ## Main results
 
@@ -123,67 +123,89 @@ private theorem eq_of_historyEndpoint_eq {t : ℤ} (hodd : Odd t) (htpos : 0 < t
     (selectedTuples_mem_centralFamily hh.1) (selectedTuples_mem_centralFamily hh'.1)
     (by rw [hw])).1
 
-/-- If `16546 < ⌊b/5⌋`, then `2^8 · 16^{16544} · 9^b < 16^b`: write `b = 5f + r` with `r < 5`;
-then `16^f 9^{5f} ≤ 16^{5f}` by `16 · 9^5 < 16^5`, and `9^r ≤ 16^r`. -/
-private theorem two_pow_eight_mul_sixteen_pow_mul_nine_pow_lt {b : ℕ} (hb : 16546 < b / 5) :
-    256 * 16 ^ 16544 * 9 ^ b < 16 ^ b := by
-  set f := b / 5
-  set r := b % 5
-  have hbfr : b = 5 * f + r := (Nat.div_add_mod b 5).symm
-  have h256 : 256 * 16 ^ 16544 = 16 ^ 16546 := by
-    rw [show (256 : ℕ) = 16 ^ 2 by norm_num, ← pow_add]
-  have hf : 16 ^ 16546 < 16 ^ f := pow_lt_pow_right₀ (by norm_num : (1 : ℕ) < 16) hb
-  have h95 : 16 ^ f * (9 ^ 5) ^ f ≤ (16 ^ 5) ^ f := by
+/-- If `330940 < ⌊b/2⌋`, then `(2^8)^5 · (16^{16544})^5 · 3^{12 b} < 16^{5 b}`: write `b = 2f + r`
+with `r < 2`; then `2^f (3^{24})^f ≤ (16^{10})^f` by `2 · 3^{24} ≤ 16^{10}`, `3^{12 r} ≤ 3^{12}`,
+and `(2^8)^5 (16^{16544})^5 3^{12} < 2^{330940} < 2^f`. -/
+private theorem two_pow_eight_pow_five_mul_three_pow_lt {b : ℕ} (hb : 330940 < b / 2) :
+    (256 ^ 5 * (16 ^ 16544) ^ 5) * 3 ^ (12 * b) < 16 ^ (5 * b) := by
+  set f := b / 2
+  set r := b % 2
+  have hbfr : b = 2 * f + r := (Nat.div_add_mod b 2).symm
+  have hr : r < 2 := Nat.mod_lt _ (by norm_num)
+  have hC : (256 ^ 5 * (16 ^ 16544) ^ 5) * 3 ^ 12 < 2 ^ 330940 := by
+    have e : (256 : ℕ) ^ 5 * (16 ^ 16544) ^ 5 = 2 ^ 330920 := by
+      rw [show (256 : ℕ) = 2 ^ 8 by norm_num, show (16 : ℕ) = 2 ^ 4 by norm_num,
+        ← pow_mul, ← pow_mul, ← pow_mul, ← pow_add]
+    rw [e, show 330940 = 330920 + 20 by norm_num, pow_add]
+    exact Nat.mul_lt_mul_of_pos_left (by norm_num) (by positivity)
+  have hf : 2 ^ 330940 < 2 ^ f := pow_lt_pow_right₀ (by norm_num : (1 : ℕ) < 2) hb
+  have h24 : 2 ^ f * (3 ^ 24) ^ f ≤ (16 ^ 10) ^ f := by
     rw [← mul_pow]; exact Nat.pow_le_pow_left (by norm_num) f
-  have hr : 9 ^ r ≤ 16 ^ r := Nat.pow_le_pow_left (by norm_num) r
-  have h9 : 9 ^ b = (9 ^ 5) ^ f * 9 ^ r := by rw [hbfr, pow_add, pow_mul]
-  have h16 : 16 ^ b = (16 ^ 5) ^ f * 16 ^ r := by rw [hbfr, pow_add, pow_mul]
-  rw [h256, h9, h16]
-  have hpos : 0 < (9 ^ 5) ^ f * 9 ^ r := by positivity
-  calc 16 ^ 16546 * ((9 ^ 5) ^ f * 9 ^ r) < 16 ^ f * ((9 ^ 5) ^ f * 9 ^ r) :=
-        Nat.mul_lt_mul_of_pos_right hf hpos
-    _ = (16 ^ f * (9 ^ 5) ^ f) * 9 ^ r := by ring
-    _ ≤ (16 ^ 5) ^ f * 16 ^ r := Nat.mul_le_mul h95 hr
+  have h3 : 3 ^ (12 * b) ≤ (3 ^ 24) ^ f * 3 ^ 12 := by
+    rw [hbfr, mul_add, pow_add, ← mul_assoc, show 12 * 2 = 24 by norm_num, pow_mul]
+    exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by norm_num) (by omega))
+  have h16 : (16 ^ 10) ^ f ≤ 16 ^ (5 * b) := by
+    rw [← pow_mul]; exact Nat.pow_le_pow_right (by norm_num) (by omega)
+  have hpos : 0 < (3 ^ 24) ^ f := by positivity
+  calc (256 ^ 5 * (16 ^ 16544) ^ 5) * 3 ^ (12 * b)
+      ≤ (256 ^ 5 * (16 ^ 16544) ^ 5) * ((3 ^ 24) ^ f * 3 ^ 12) := Nat.mul_le_mul_left _ h3
+    _ = ((256 ^ 5 * (16 ^ 16544) ^ 5) * 3 ^ 12) * (3 ^ 24) ^ f := by ring
+    _ < 2 ^ f * (3 ^ 24) ^ f := Nat.mul_lt_mul_of_pos_right (hC.trans hf) hpos
+    _ ≤ (16 ^ 10) ^ f := h24
+    _ ≤ 16 ^ (5 * b) := h16
 
-/-- For `n ≥ N_*`, `⌊b_n/5⌋ ≥ 330428`, by `b_n ≥ 16544 + 166 · 9853 = 1652142`. -/
-private theorem le_scale_div_five_of_generationThreshold_le {n : ℕ}
+/-- For `n ≥ N_*`, `⌊b_n/2⌋ ≥ 812542`, by `b_n ≥ 16544 + 166 · 9690 = 1625084`. -/
+private theorem le_scale_div_two_of_generationThreshold_le {n : ℕ}
     (hn : generationThreshold ≤ n) :
-    330428 ≤ scale n / 5 := by
+    812542 ≤ scale n / 2 := by
   have h := scale_linear_lower n
   rw [generationThreshold_def] at hn
   omega
 
-/-- For `n ≥ N_*`, `q ≤ 2 b_n` and a central history `h`, `3^q ω(h) < 2^{-8}`. -/
+/-- For `n ≥ N_*`, `5 q ≤ 12 b_n` and a central history `h`, `3^q ω(h) < 2^{-8}`. -/
 private theorem three_pow_mul_weight_lt {t : ℚ} {n q : ℕ} (hn : generationThreshold ≤ n)
-    (hq : q ≤ 2 * scale n) {h : Fin n → Word} (hh : h ∈ centralHistories t n) :
+    (hq : 5 * q ≤ 12 * scale n) {h : Fin n → Word} (hh : h ∈ centralHistories t n) :
     (3 : ℚ) ^ q * (concatWord h).weight < 1 / 256 := by
   have hW := weight_concatWord_mul_sixteen_pow_scale_le hh
   rw [scale_zero] at hW
   have hWpos := Word.weight_pos (concatWord h)
-  have hnat : 256 * 16 ^ 16544 * 9 ^ scale n < 16 ^ scale n :=
-    two_pow_eight_mul_sixteen_pow_mul_nine_pow_lt
-      (lt_of_lt_of_le (by norm_num) (le_scale_div_five_of_generationThreshold_le hn))
-  have hrat : (256 : ℚ) * 16 ^ 16544 * 9 ^ scale n < 16 ^ scale n := by exact_mod_cast hnat
+  have hnat : (256 ^ 5 * (16 ^ 16544) ^ 5) * 3 ^ (12 * scale n) < 16 ^ (5 * scale n) :=
+    two_pow_eight_pow_five_mul_three_pow_lt
+      (lt_of_lt_of_le (by norm_num) (le_scale_div_two_of_generationThreshold_le hn))
+  have hrat : ((256 : ℚ) ^ 5 * ((16 : ℚ) ^ 16544) ^ 5) * 3 ^ (12 * scale n) <
+      16 ^ (5 * scale n) := by exact_mod_cast hnat
   set b := scale n
   generalize (16 : ℚ) ^ 16544 = K at hrat hW
-  have h3 : (3 : ℚ) ^ q ≤ 9 ^ b :=
-    calc (3 : ℚ) ^ q ≤ 3 ^ (2 * b) := pow_le_pow_right₀ (by norm_num) hq
-      _ = 9 ^ b := by rw [pow_mul]; norm_num
+  set x : ℚ := (3 : ℚ) ^ q * (concatWord h).weight with hx
+  have hx0 : 0 ≤ x := by positivity
+  have h3 : (3 : ℚ) ^ (5 * q) ≤ 3 ^ (12 * b) := pow_le_pow_right₀ (by norm_num) hq
   have h16 : (0 : ℚ) < 16 ^ b := by positivity
-  have h1 : (3 : ℚ) ^ q * (concatWord h).weight * 16 ^ b ≤ 9 ^ b * K :=
-    calc (3 : ℚ) ^ q * (concatWord h).weight * 16 ^ b
-        = 3 ^ q * ((concatWord h).weight * 16 ^ b) := by ring
-      _ ≤ 9 ^ b * K := by gcongr
-  have h2 : (3 : ℚ) ^ q * (concatWord h).weight * 16 ^ b < 1 / 256 * 16 ^ b := by
-    linarith
-  exact lt_of_mul_lt_mul_right h2 h16.le
+  have hK : 0 ≤ K := le_trans (by positivity) hW
+  -- `x^5 16^{5b} = 3^{5q} (W 16^b)^5 ≤ 3^{12 b} K^5`
+  have h1 : x ^ 5 * 16 ^ (5 * b) ≤ 3 ^ (12 * b) * K ^ 5 := by
+    have e : x ^ 5 * 16 ^ (5 * b) = 3 ^ (5 * q) * ((concatWord h).weight * 16 ^ b) ^ 5 := by
+      rw [hx, mul_pow, mul_pow, ← pow_mul, ← pow_mul, mul_comm q 5, mul_comm b 5]; ring
+    rw [e]
+    exact mul_le_mul h3 (pow_le_pow_left₀ (by positivity) hW 5) (by positivity) (by positivity)
+  have h2 : (256 : ℚ) ^ 5 * x ^ 5 < 1 := by
+    have h16' : (0 : ℚ) < 16 ^ (5 * b) := by positivity
+    have : (256 : ℚ) ^ 5 * x ^ 5 * 16 ^ (5 * b) < 1 * 16 ^ (5 * b) := by
+      calc (256 : ℚ) ^ 5 * x ^ 5 * 16 ^ (5 * b) = 256 ^ 5 * (x ^ 5 * 16 ^ (5 * b)) := by ring
+        _ ≤ 256 ^ 5 * (3 ^ (12 * b) * K ^ 5) := by gcongr
+        _ = (256 ^ 5 * K ^ 5) * 3 ^ (12 * b) := by ring
+        _ < 1 * 16 ^ (5 * b) := by rw [one_mul]; exact hrat
+    exact lt_of_mul_lt_mul_right this h16'.le
+  have h5 : (256 * x) ^ 5 < 1 ^ 5 := by rw [mul_pow, one_pow]; exact h2
+  have hlt : 256 * x < 1 := lt_of_pow_lt_pow_left₀ 5 (by norm_num) h5
+  linarith
 
-/-- **A fibre of the histogram.** For an odd positive integer `t`, `n ≥ N_*`, `q ≤ 2 b_n`,
+/-- **A fibre of the histogram.** For an odd positive integer `t`, `n ≥ N_*`, `5 q ≤ 12 b_n`,
 `y ∈ G_q` and integers `D, A`, the histories `h ∈ 𝓗_n(t)` with `D(h) = D`, `A(h) = A` and
-`R_h ≡ y (mod 3^q)` satisfy `3^q ∑ ω(h) < 97/128`. -/
+`R_h ≡ y (mod 3^q)` satisfy `3^q ∑ ω(h) < 97/128` (for `5 q ≤ 12 b_n`). -/
 @[collatz_pos_dens "lem_s05_hist_fiber_bound"]
 theorem three_pow_mul_finsum_weight_histFiber_le {t : ℤ} (hodd : Odd t) (htpos : 0 < t)
-    {n q : ℕ} (hn : generationThreshold ≤ n) (hq : q ≤ 2 * scale n) (y : ResidueGroup q) (D A : ℤ) :
+    {n q : ℕ} (hn : generationThreshold ≤ n) (hq : 5 * q ≤ 12 * scale n) (y : ResidueGroup q)
+    (D A : ℤ) :
     (3 : ℝ) ^ q * ∑ᶠ (h : Fin n → Word) (_ : h ∈ centralHistories t n ∧
         (historyDepth h : ℤ) = D ∧ ((concatWord h).valSum : ℤ) = A ∧
         ∃ r : ℤ, (r : ℚ) = historyEndpoint t h ∧ (r : ResidueGroup q) = y),

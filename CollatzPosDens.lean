@@ -370,6 +370,7 @@ public import CollatzPosDens.Main.CountSuperset
 public import CollatzPosDens.Main.EndpointJoint
 public import CollatzPosDens.Main.EndpointNotThreeDvd
 public import CollatzPosDens.Main.EndpointTower
+public import CollatzPosDens.Main.Improved
 public import CollatzPosDens.Main.Main
 public import CollatzPosDens.Main.MainJoint
 public import CollatzPosDens.Main.MnInternal

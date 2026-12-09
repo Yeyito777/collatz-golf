@@ -18,13 +18,14 @@ $$\mathsf E_j\le\mathsf E^{\mathrm{mx}}_j+2^{8}\,j^{5/2}\,\mathsf g^{-j}
   +2^{-20}\,j^{5/2}\bigl(\mathsf g^{1/2}\,2^{-1/56}\bigr)^j,$$
 with positive real powers and `𝗀 = 101/100`.
 
-Writing `x = 2 ^ 12 𝗀 ^ j`, the logarithmic term of `2 * mxProfile .b x`, built from
+Writing `x = 2 ^ 12 𝗀 ^ (j + 110)`, the logarithmic term of `2 * mxProfile .b x`, built from
 `fourierPrefactor .b`, `amix .b`, `bootU .b` and `bootV .b`, gives exactly `E_j^mx`, since
-`x ^ (-a) = 2 ^ (-12 a) 𝗀 ^ (-a j)` and `log x = 12 log 2 + j log 𝗀`. The terms involving
+`x ^ (-a) = 2 ^ (-12 a) 𝗀 ^ (-110 a) 𝗀 ^ (-a j)` and `log x = 12 log 2 + 110 log 𝗀 + j log 𝗀`;
+the term `x ^ (-2)` is at most `(2 ^ 12 𝗀 ^ j) ^ (-2)`. The terms involving
 `bootW = 15000000/164241` and `𝗀 ^ (-3j/2) / 2` contribute at most
 `Hhist (bootW / 2 ^ 23 + 1/2) j ^ (5/2) 𝗀 ^ (-j)`, and
-`Hhist (bootW / 2 ^ 23 + 1/2) = 154283033231/896974848 = 172.003… < 2 ^ 8`. The last term is
-bounded using `Hhist = 344 ≤ 2 ^ 9`.
+`Hhist (bootW / 2 ^ 23 + 1/2) < 174 < 2 ^ 8`. The last term is
+bounded using `Hhist = 346 ≤ 2 ^ 9`.
 
 ## Main results
 
@@ -56,15 +57,23 @@ theorem propagationMajorant_le_split (j : ℕ) :
   have hG1 : 1 ≤ G := one_lt_growthRatio_cast.le
   have hs0 : 0 ≤ s := Nat.cast_nonneg j
   have hGs : 0 < G ^ s := Real.rpow_pos_of_pos hG _
-  have hxa : ((2 : ℝ) ^ 12 * G ^ s) ^ (-a) = (2 : ℝ) ^ (-(12 * a)) * G ^ (-(a * s)) := by
-    rw [Real.mul_rpow (by norm_num) hGs.le, ← Real.rpow_mul hG.le,
-      show ((2 : ℝ) ^ 12) = (2 : ℝ) ^ (12 : ℝ) by norm_num, ← Real.rpow_mul (by norm_num)]
+  have hxa : ((2 : ℝ) ^ 12 * G ^ (s + 110)) ^ (-a) =
+      (2 : ℝ) ^ (-(12 * a)) * G ^ (-(110 * a)) * G ^ (-(a * s)) := by
+    rw [mul_assoc, ← Real.rpow_add hG, Real.mul_rpow (by norm_num) (Real.rpow_nonneg hG.le _),
+      ← Real.rpow_mul hG.le, show ((2 : ℝ) ^ 12) = (2 : ℝ) ^ (12 : ℝ) by norm_num,
+      ← Real.rpow_mul (by norm_num)]
     ring_nf
-  have hx2 : ((2 : ℝ) ^ 12 * G ^ s) ^ (-2 : ℝ) = 1 / 2 ^ 24 * G ^ (-(2 * s)) := by
+  have hx2' : ((2 : ℝ) ^ 12 * G ^ s) ^ (-2 : ℝ) = 1 / 2 ^ 24 * G ^ (-(2 * s)) := by
     rw [Real.mul_rpow (by norm_num) hGs.le, ← Real.rpow_mul hG.le,
       Real.rpow_neg (by norm_num), Real.rpow_two]
     ring_nf
-  have hlog : Real.log ((2 : ℝ) ^ 12 * G ^ s) = 12 * Real.log 2 + s * Real.log G :=
+  have hx2 : ((2 : ℝ) ^ 12 * G ^ (s + 110)) ^ (-2 : ℝ) ≤ 1 / 2 ^ 24 * G ^ (-(2 * s)) := by
+    rw [← hx2']
+    refine Real.rpow_le_rpow_of_nonpos (by positivity) ?_ (by norm_num)
+    exact mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow_of_exponent_le hG1 (by linarith)) (by norm_num)
+  have hlog : Real.log ((2 : ℝ) ^ 12 * G ^ (s + 110)) =
+      12 * Real.log 2 + 110 * Real.log G + s * Real.log G :=
     (twelve_mul_log_two_add_mul_log_growthRatio j).symm
   have h1 : G ^ (s / 2) * G ^ (-(a * s)) = G ^ (-((a - 1 / 2) * s)) := by
     rw [← Real.rpow_add hG]; ring_nf
@@ -83,15 +92,22 @@ theorem propagationMajorant_le_split (j : ℕ) :
     norm_num
   set J : ℝ := (j : ℝ) ^ (5 / 2 : ℝ) with hJ
   have hJ0 : 0 ≤ J := Real.rpow_nonneg hs0 _
-  have hH : ((Hhist : ℚ) : ℝ) = 344 := Hhist_cast
+  have hH : ((Hhist : ℚ) : ℝ) = 346 := Hhist_cast
   have hW : ((bootW : ℚ) : ℝ) = 15000000 / 164241 := by
     rw [bootW_val]; norm_num
   have hP : 0 ≤ (2 : ℝ) ^ (-29 : ℝ) := Real.rpow_nonneg (by norm_num) _
   have hQ : 0 ≤ (G ^ (1 / 2 : ℝ) * (2 : ℝ) ^ (-(1 / 56 : ℝ))) ^ s :=
     Real.rpow_nonneg (mul_nonneg (Real.rpow_nonneg hG.le _) (Real.rpow_nonneg (by norm_num) _)) _
   have hGm : 0 ≤ G ^ (-s) := Real.rpow_nonneg hG.le _
-  rw [propagationMajorant_def, propagationMixingMajorant_def, mxProfile_b, hxa, hx2, hlog, hH,
-    hW, h20]
+  have hWx : 0 ≤ ((bootW : ℚ) : ℝ) := by rw [hW]; norm_num
+  have hpre : 0 ≤ (Hhist : ℝ) * s ^ (5 / 2 : ℝ) * G ^ (s / 2) := by
+    have hH0 : (0 : ℝ) < Hhist := by exact_mod_cast Hhist_pos
+    positivity
+  rw [propagationMajorant_def, propagationMixingMajorant_def, mxProfile_b, hxa, hlog]
+  refine le_trans (mul_le_mul_of_nonneg_left (add_le_add (add_le_add
+    (mul_le_mul_of_nonneg_left (add_le_add le_rfl (mul_le_mul_of_nonneg_left hx2 hWx))
+      (by norm_num : (0 : ℝ) ≤ 2)) le_rfl) le_rfl) hpre) ?_
+  rw [hH, hW, h20]
   rw [← hs, ← hJ]
   have e2 : 0 ≤ J * (G ^ (-s) - G ^ (s / 2) * G ^ (-(2 * s))) :=
     mul_nonneg hJ0 (by linarith)
@@ -99,22 +115,23 @@ theorem propagationMajorant_le_split (j : ℕ) :
   have e4 : 0 ≤ J * ((2 : ℝ) ^ (-29 : ℝ) * (G ^ (1 / 2 : ℝ) * (2 : ℝ) ^ (-(1 / 56 : ℝ))) ^ s) :=
     mul_nonneg hJ0 (mul_nonneg hP hQ)
   have key :
-      344 * J * G ^ (s / 2) *
-          (2 * (18 * fourierPrefactor .b * ((2 : ℝ) ^ (-(12 * a)) * G ^ (-(a * s))) *
-                (bootU .b * (12 * Real.log 2 + s * Real.log G) + bootV .b) +
+      346 * J * G ^ (s / 2) *
+          (2 * (18 * fourierPrefactor .b * ((2 : ℝ) ^ (-(12 * a)) * G ^ (-(110 * a)) *
+                G ^ (-(a * s))) *
+                (bootU .b * (12 * Real.log 2 + 110 * Real.log G + s * Real.log G) + bootV .b) +
                 15000000 / 164241 * (1 / 2 ^ 24 * G ^ (-(2 * s)))) +
             1 / 2 * G ^ (-(3 * s / 2)) + (2 : ℝ) ^ (-29 : ℝ) * (2 : ℝ) ^ (-(s / 56))) =
-        36 * 344 * fourierPrefactor .b * (2 : ℝ) ^ (-(12 * a)) * J *
+        36 * 346 * fourierPrefactor .b * (2 : ℝ) ^ (-(12 * a)) * G ^ (-(110 * a)) * J *
             (G ^ (s / 2) * G ^ (-(a * s))) *
-            (bootU .b * (12 * Real.log 2 + s * Real.log G) + bootV .b) +
-          344 * J * (2 * (15000000 / 164241) / 2 ^ 24 *
+            (bootU .b * (12 * Real.log 2 + 110 * Real.log G + s * Real.log G) + bootV .b) +
+          346 * J * (2 * (15000000 / 164241) / 2 ^ 24 *
               (G ^ (s / 2) * G ^ (-(2 * s))) +
             1 / 2 * (G ^ (s / 2) * G ^ (-(3 * s / 2)))) +
-          344 * J * ((2 : ℝ) ^ (-29 : ℝ) * (G ^ (s / 2) * (2 : ℝ) ^ (-(s / 56)))) := by
+          346 * J * ((2 : ℝ) ^ (-29 : ℝ) * (G ^ (s / 2) * (2 : ℝ) ^ (-(s / 56)))) := by
     ring
   rw [key, h1, h3, h4]
-  linear_combination (344 * (2 * (15000000 / 164241) / 2 ^ 24) : ℝ) * e2 +
-    (2 ^ 8 - 344 * (2 * (15000000 / 164241) / 2 ^ 24 + 1 / 2) : ℝ) * e3 +
-    (2 ^ 9 - 344 : ℝ) * e4
+  linear_combination (346 * (2 * (15000000 / 164241) / 2 ^ 24) : ℝ) * e2 +
+    (2 ^ 8 - 346 * (2 * (15000000 / 164241) / 2 ^ 24 + 1 / 2) : ℝ) * e3 +
+    (2 ^ 9 - 346 : ℝ) * e4
 
 end CollatzPosDens

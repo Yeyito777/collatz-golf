@@ -72,9 +72,9 @@ open Finset InformationTheory
 
 namespace CollatzPosDens
 
-/-- `Q = h_{b_n} + k_{n+1} ≤ 2 b_n`, as `b_n ≥ 16544`. -/
+/-- `5 Q = 5 (h_{b_n} + k_{n+1}) ≤ 12 b_n`, as `b_n ≥ 16544`. -/
 private lemma centralIncrement_modulus_le (n : ℕ) :
-    hb (scale n) + level (n + 1) ≤ 2 * scale n := by
+    5 * (hb (scale n) + level (n + 1)) ≤ 12 * scale n := by
   have h := scale_succ n
   have hb := sixteen544_le_scale n
   rw [eb_eq] at h
@@ -114,11 +114,11 @@ private lemma one_sub_geomMass_centralFamily_toReal_le (n : ℕ) :
   exact h
 
 /-- The finite-transfer, profile and deficit estimates:
-`⟨|f_n|⟩_Q ≤ 2 𝔐_b(2^{12} 𝗀^n) + ½ 𝗀^{-3n/2} + 2^{-29} 2^{-n/56}`. -/
+`⟨|f_n|⟩_Q ≤ 2 𝔐_b(2^{12} 𝗀^{n+110}) + ½ 𝗀^{-3n/2} + 2^{-29} 2^{-n/56}`. -/
 private lemma residueAvg_abs_centralIncrementDensity_le {n : ℕ}
     (hn : generationThreshold ≤ n) :
     residueAvg (hb (scale n) + level (n + 1)) (fun y => |centralIncrementDensity n y|) ≤
-      2 * mxProfile .b (2 ^ 12 * (growthRatio : ℝ) ^ (n : ℝ)) +
+      2 * mxProfile .b (2 ^ 12 * (growthRatio : ℝ) ^ ((n : ℝ) + 110)) +
         1 / 2 * (growthRatio : ℝ) ^ (-(3 * (n : ℝ) / 2)) +
         (2 : ℝ) ^ (-29 : ℝ) * (2 : ℝ) ^ (-((n : ℝ) / 56)) := by
   classical
@@ -144,14 +144,20 @@ private lemma residueAvg_abs_centralIncrementDensity_le {n : ℕ}
     exact Finset.sum_congr rfl fun w _ => dite_eq_left_of_eq_true
       (eq_true (Nat.add_le_add_right (hlen w.1 w.2) _))
   simp only [← hfeq, hVcoe] at htr
-  have hx := mxGateLevel_le_two_pow_twelve_mul_growthRatio_pow hn
-  have hk : 2 ^ 12 * (growthRatio : ℝ) ^ n ≤ level n :=
-    (le_max_right _ _).trans (level_late_lower hn)
+  have hx0 := mxGateLevel_le_two_pow_twelve_mul_growthRatio_pow hn
+  have hx : (mxGateLevel : ℝ) ≤ 2 ^ 12 * (growthRatio : ℝ) ^ ((n : ℝ) + 110) := by
+    refine hx0.trans ?_
+    have hg := one_lt_growthRatio_cast.le
+    have : (growthRatio : ℝ) ^ n ≤ (growthRatio : ℝ) ^ ((n : ℝ) + 110) := by
+      rw [← Real.rpow_natCast]
+      exact Real.rpow_le_rpow_of_exponent_le hg (by linarith)
+    linarith
+  have hk : 2 ^ 12 * (growthRatio : ℝ) ^ ((n : ℝ) + 110) ≤ level n :=
+    two_pow_twelve_mul_growthRatio_rpow_add_le_level n
   have hk1 : (level n : ℝ) ≤ level (n + 1) := by
     exact_mod_cast level_monotone (Nat.le_succ n)
   have hM1 := mxProfile_antitoneOn .b hx hk
   have hM2 := mxProfile_antitoneOn .b hx (hk.trans hk1)
-  rw [Real.rpow_natCast]
   have hdef := one_sub_geomMass_centralFamily_toReal_le n
   refine htr.trans ?_
   have e := add_le_add (add_le_add hM2 hM1) hdef

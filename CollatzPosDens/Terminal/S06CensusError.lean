@@ -123,8 +123,7 @@ private lemma censusError_three_pow_level_le {t : ℤ} (hodd : Odd t)
     calc (2 : ℝ) ^ rb b ≤ 2 ^ (((2 * b : ℕ)) : ℤ) := zpow_le_zpow_right₀ (by norm_num) hrb
       _ = 4 ^ b := by rw [zpow_natCast, pow_mul]; norm_num
   have h3 : (3 : ℝ) ^ level n ≤ 3 ^ b :=
-    pow_le_pow_right₀ (by norm_num) (le_trans (Nat.le_mul_of_pos_left _ (by norm_num))
-      (four_mul_level_le n))
+    pow_le_pow_right₀ (by norm_num) (by have := four_mul_level_le n; omega)
   have hb3 : 3 ≤ b := le_trans (by norm_num) (sixteen544_le_scale n)
   obtain ⟨c, hc⟩ : ∃ c, b = c + 3 := ⟨b - 3, by omega⟩
   have hkey : (4 : ℝ) * 3 ^ b * 3 ^ b ≤ 16 ^ b := by

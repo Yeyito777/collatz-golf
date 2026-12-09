@@ -20,11 +20,11 @@ margin. Then for every `n`,
 $$\sum_{j=N_*}^{n-1} \mathsf E_j < \theta_{\mathrm{tl}}.$$
 
 By the geometric majorant
-`E_j ≤ (7584/10^6) ρ^{j-N_*} + 2^{-90} σ^{j-N_*}`, with `ρ = 990945/10^6` and `σ = 199/200`,
+`E_j ≤ (6940/10^6) ρ^{j-N_*} + 2^{-89} σ^{j-N_*}`, with `ρ = 99096/10^5` and `σ = 199/200`,
 and the finite geometric sums `∑_{i<M} r^i ≤ 1/(1-r)` for `0 ≤ r < 1`, the partial sums are at
-most `(7584/10^6) · 200000/1811 + 200 · 2^{-90} = 7584/9055 + 200 · 2^{-90} = 0.837548…`.
-This is less than `6/7`, by the exact integer comparison `200 · 63385 < 1242 · 2^{90}` (note
-`6/7 - 7584/9055 = 1242/63385`), and `6/7 ≤ θ_tl`.
+most `(6940/10^6) · 100000/904 + 200 · 2^{-89} = 347/452 + 200 · 2^{-89} = 0.767699…`.
+This is less than `6/7`, by the exact integer comparison `200 · 3164 < 283 · 2^{89}` (note
+`6/7 - 347/452 = 283/3164`), and `6/7 ≤ θ_tl`.
 
 ## Main results
 
@@ -58,26 +58,26 @@ private lemma sum_Ico_generationThreshold_propagationMajorant_lt_six_sevenths (n
   have hsum := Finset.sum_le_sum (s := Finset.Ico generationThreshold n)
     fun j hj => propagationMajorant_le_geometric (Finset.mem_Ico.1 hj).1
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at hsum
-  have hρ := sum_Ico_pow_sub_le (r := 990945 / 10 ^ 6) (by norm_num) (by norm_num)
+  have hρ := sum_Ico_pow_sub_le (r := 99096 / 10 ^ 5) (by norm_num) (by norm_num)
     generationThreshold n
   have hσ := sum_Ico_pow_sub_le (r := 199 / 200) (by norm_num) (by norm_num)
     generationThreshold n
-  have h90 : (0 : ℝ) < 2 ^ (-90 : ℤ) := by positivity
-  have hcert : (200 * 63385 : ℕ) < 1242 * 2 ^ 90 := by decide +kernel
-  have hR : (200 : ℝ) * 63385 < 1242 * 2 ^ 90 := by exact_mod_cast hcert
-  have h2 : (200 : ℝ) * 2 ^ (-90 : ℤ) < 1242 / 63385 := by
-    rw [zpow_neg, zpow_ofNat, lt_div_iff₀ (by norm_num), mul_assoc, mul_comm _ (63385 : ℝ),
+  have h89 : (0 : ℝ) < 2 ^ (-89 : ℤ) := by positivity
+  have hcert : (200 * 3164 : ℕ) < 283 * 2 ^ 89 := by decide +kernel
+  have hR : (200 : ℝ) * 3164 < 283 * 2 ^ 89 := by exact_mod_cast hcert
+  have h2 : (200 : ℝ) * 2 ^ (-89 : ℤ) < 283 / 3164 := by
+    rw [zpow_neg, zpow_ofNat, lt_div_iff₀ (by norm_num), mul_assoc, mul_comm _ (3164 : ℝ),
       ← mul_assoc, ← div_eq_mul_inv, div_lt_iff₀ (by positivity)]
     linarith
-  have hρ' : (7584 / 10 ^ 6 : ℝ) * ∑ j ∈ Finset.Ico generationThreshold n,
-      (990945 / 10 ^ 6 : ℝ) ^ (j - generationThreshold) ≤ 7584 / 9055 := by
-    calc _ ≤ (7584 / 10 ^ 6 : ℝ) * (1 / (1 - 990945 / 10 ^ 6)) := by gcongr
-      _ = 7584 / 9055 := by norm_num
-  have hσ' : (2 : ℝ) ^ (-90 : ℤ) * ∑ j ∈ Finset.Ico generationThreshold n,
-      (199 / 200 : ℝ) ^ (j - generationThreshold) ≤ 200 * 2 ^ (-90 : ℤ) := by
-    calc _ ≤ (2 : ℝ) ^ (-90 : ℤ) * (1 / (1 - 199 / 200)) := by gcongr
-      _ = 200 * 2 ^ (-90 : ℤ) := by norm_num
-  have : (7584 / 9055 : ℝ) + 1242 / 63385 = 6 / 7 := by norm_num
+  have hρ' : (6940 / 10 ^ 6 : ℝ) * ∑ j ∈ Finset.Ico generationThreshold n,
+      (99096 / 10 ^ 5 : ℝ) ^ (j - generationThreshold) ≤ 347 / 452 := by
+    calc _ ≤ (6940 / 10 ^ 6 : ℝ) * (1 / (1 - 99096 / 10 ^ 5)) := by gcongr
+      _ = 347 / 452 := by norm_num
+  have hσ' : (2 : ℝ) ^ (-89 : ℤ) * ∑ j ∈ Finset.Ico generationThreshold n,
+      (199 / 200 : ℝ) ^ (j - generationThreshold) ≤ 200 * 2 ^ (-89 : ℤ) := by
+    calc _ ≤ (2 : ℝ) ^ (-89 : ℤ) * (1 / (1 - 199 / 200)) := by gcongr
+      _ = 200 * 2 ^ (-89 : ℤ) := by norm_num
+  have : (347 / 452 : ℝ) + 283 / 3164 = 6 / 7 := by norm_num
   linarith
 
 /-- **Tail after `N_*`.** For every `n`, `∑_{j=N_*}^{n-1} E_j < θ_tl`. -/
