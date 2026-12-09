@@ -244,7 +244,10 @@ def log_tail(path, lines=60):
     keep = content.splitlines()
     # Lake prints every built module; the interesting part is errors and the end.
     errs = [l for l in keep if re.search(r"\berror\b|✖|uncaught|killed|Killed|timeout|denied|exited", l)]
-    out = errs[-25:] + ["…"] + keep[-lines:] if errs else keep[-lines:]
+    if len(keep) <= lines or not errs:
+        out = keep[-lines:]
+    else:
+        out = errs[-25:] + ["…"] + keep[-lines:]
     return redact("\n".join(out))[-15000:]
 
 

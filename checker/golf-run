@@ -104,6 +104,8 @@ def unit(job, stage, inner, secs, rw, split_stderr):
         "InaccessiblePaths=/var/lib/golf", f"InaccessiblePaths={STATE}", "InaccessiblePaths=/etc/caddy",
         "InaccessiblePaths=/home", "InaccessiblePaths=/root",
         "LimitCORE=0", "LimitNOFILE=8192", "KillMode=control-group",
+        # An OOM kill takes out the hungry process only, so the build reports it and fails.
+        "OOMPolicy=continue",
         f"ReadWritePaths={rw}",
     ]
     cmd = ["systemd-run", "--quiet", "--wait", "--collect", "--pipe", f"--unit=golf-{job}-{stage}"]
