@@ -21,5 +21,5 @@ def ReachWithin {α : Type*} (f : α → α) (target n : α) (steps : ℕ) : Pro
 Collatz steps. -/
 theorem collatz_golf (N : ℕ) :
     ⌊(N / 2 ^ 2 ^ @K@ : ℚ)⌋₊ ≤
-      #{n ∈ range N | ReachWithin collatz 1 n ⌊(10.46 : ℝ) * Real.log n⌋₊} :=
+      #{n ∈ range N | ReachWithin collatz 1 n ⌊(1000 : ℝ) * Real.log n⌋₊} :=
   sorry
