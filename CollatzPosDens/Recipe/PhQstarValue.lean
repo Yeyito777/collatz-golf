@@ -11,13 +11,13 @@ public import CollatzPosDens.Recipe.Qstar
 /-!
 # The value of the conductor
 
-With the generation threshold `N_* = 9853`, the conductor `q_* = ⌈1668728 · (101/100)^{N_*}⌉` is
+With the generation threshold `N_* = 9690`, the conductor `q_* = ⌈1677050 · (101/100)^{N_*}⌉` is
 the 49-digit integer
-$$d = 632239220553191787820523 \cdot 10^{25}
-  + 3964253799528824016493120.$$
+$$d = 125504114761627668125617 \cdot 10^{25}
+  + 3229480062305204242613645.$$
 Indeed the two exact integer comparisons
-`(d - 1) · 100^9853 < 1668728 · 101^9853 < d · 100^9853` give
-`d - 1 < 1668728 · (101/100)^9853 < d`, so the ceiling is `d`.
+`(d - 1) · 100^9690 < 1677050 · 101^9690 < d · 100^9690` give
+`d - 1 < 1677050 · (101/100)^9690 < d`, so the ceiling is `d`.
 
 ## Main results
 
@@ -26,7 +26,7 @@ Indeed the two exact integer comparisons
 ## Implementation notes
 
 The two integer comparisons are checked by kernel evaluation in `ℕ` of the 49-digit literal
-against `101^9853` and `100^9853` (the kernel's natural-number arithmetic is accelerated by
+against `101^9690` and `100^9690` (the kernel's natural-number arithmetic is accelerated by
 GMP); no rational arithmetic is evaluated by the kernel.
 -/
 
@@ -35,19 +35,19 @@ GMP); no rational arithmetic is evaluated by the kernel.
 namespace CollatzPosDens
 
 /-- The conductor `conductor` is the 49-digit integer
-`q_* =632239220553191787820523 · 10^25 + 3964253799528824016493120`. -/
+`q_* =125504114761627668125617 · 10^25 + 3229480062305204242613645`. -/
 @[collatz_pos_dens "lem_ph_qstar_value"]
 theorem conductor_value :
-    conductor = 632239220553191787820523 * 10 ^ 25 +
-      3964253799528824016493120 := by
+    conductor = 125504114761627668125617 * 10 ^ 25 +
+      3229480062305204242613645 := by
   rw [conductor_def, generationThreshold_def, Nat.ceil_eq_iff (by norm_num), div_pow,
     ← mul_div_assoc, lt_div_iff₀ (by positivity), div_le_iff₀ (by positivity)]
   constructor
   · exact_mod_cast (by decide +kernel :
-      (632239220553191787820523 * 10 ^ 25 +
-        3964253799528824016493120 - 1) * 100 ^ 9853 < 1668728 * 101 ^ 9853)
-  · exact_mod_cast (by decide +kernel : 1668728 * 101 ^ 9853 ≤
-      (632239220553191787820523 * 10 ^ 25 +
-        3964253799528824016493120) * 100 ^ 9853)
+      (125504114761627668125617 * 10 ^ 25 +
+        3229480062305204242613645 - 1) * 100 ^ 9690 < 1677050 * 101 ^ 9690)
+  · exact_mod_cast (by decide +kernel : 1677050 * 101 ^ 9690 ≤
+      (125504114761627668125617 * 10 ^ 25 +
+        3229480062305204242613645) * 100 ^ 9690)
 
 end CollatzPosDens

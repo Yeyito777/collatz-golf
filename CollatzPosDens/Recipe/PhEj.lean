@@ -17,7 +17,7 @@ For a natural number `j` the propagation majorant is the real number
 $$\mathsf E_j := \mathcal H_{\mathrm{hist}}\, j^{5/2}\, \mathsf g^{j/2}
   \bigl(2\,\mathfrak M_{\mathrm b}(2^{12}\,\mathsf g^{j}) + \tfrac12\,\mathsf g^{-3j/2}
   + 2^{-29}\cdot 2^{-j/56}\bigr),$$
-where `𝓗_hist = 344` is the histogram constant, `𝗀 = 101/100` the physical growth
+where `𝓗_hist = 346` is the histogram constant, `𝗀 = 101/100` the physical growth
 ratio, `𝔐_b` the propagation mixing profile at the bootstrap Fourier index `b`, and all powers
 are positive real powers.
 
@@ -47,12 +47,13 @@ the majorant takes no index argument.
 namespace CollatzPosDens
 
 /-- The propagation majorant
-`E_j := 𝓗_hist j ^ (5/2) 𝗀 ^ (j/2) (2 𝔐_b(2 ^ 12 𝗀 ^ j) + 𝗀 ^ (-3j/2) / 2 + 2 ^ (-29) 2 ^ (-j/56))`
+`E_j := 𝓗_hist j ^ (5/2) 𝗀 ^ (j/2) (2 𝔐_b(2 ^ 12 𝗀 ^ (j + 110)) + 𝗀 ^ (-3j/2) / 2
+  + 2 ^ (-29) 2 ^ (-j/56))`
 with positive real powers. -/
 @[collatz_pos_dens "def_ph_Ej"]
 noncomputable def propagationMajorant (j : ℕ) : ℝ :=
   (Hhist : ℝ) * (j : ℝ) ^ (5 / 2 : ℝ) * (growthRatio : ℝ) ^ ((j : ℝ) / 2) *
-    (2 * mxProfile .b (2 ^ 12 * (growthRatio : ℝ) ^ (j : ℝ)) +
+    (2 * mxProfile .b (2 ^ 12 * (growthRatio : ℝ) ^ ((j : ℝ) + 110)) +
       1 / 2 * (growthRatio : ℝ) ^ (-(3 * (j : ℝ) / 2)) +
       (2 : ℝ) ^ (-29 : ℝ) * (2 : ℝ) ^ (-((j : ℝ) / 56)))
 
@@ -60,19 +61,19 @@ noncomputable def propagationMajorant (j : ℕ) : ℝ :=
 theorem propagationMajorant_def (j : ℕ) :
     propagationMajorant j =
       (Hhist : ℝ) * (j : ℝ) ^ (5 / 2 : ℝ) * (growthRatio : ℝ) ^ ((j : ℝ) / 2) *
-        (2 * mxProfile .b (2 ^ 12 * (growthRatio : ℝ) ^ (j : ℝ)) +
+        (2 * mxProfile .b (2 ^ 12 * (growthRatio : ℝ) ^ ((j : ℝ) + 110)) +
           1 / 2 * (growthRatio : ℝ) ^ (-(3 * (j : ℝ) / 2)) +
           (2 : ℝ) ^ (-29 : ℝ) * (2 : ℝ) ^ (-((j : ℝ) / 56))) := rfl
 
 /-- The bracket of the propagation majorant is positive. -/
 private lemma propagationMajorant_bracket_pos (j : ℕ) :
-    0 < 2 * mxProfile .b (2 ^ 12 * (growthRatio : ℝ) ^ (j : ℝ)) +
+    0 < 2 * mxProfile .b (2 ^ 12 * (growthRatio : ℝ) ^ ((j : ℝ) + 110)) +
       1 / 2 * (growthRatio : ℝ) ^ (-(3 * (j : ℝ) / 2)) +
       (2 : ℝ) ^ (-29 : ℝ) * (2 : ℝ) ^ (-((j : ℝ) / 56)) := by
   have hg := growthRatio_cast_pos
-  have hx : 1 ≤ 2 ^ 12 * (growthRatio : ℝ) ^ (j : ℝ) := by
-    have : 1 ≤ (growthRatio : ℝ) ^ (j : ℝ) :=
-      Real.one_le_rpow one_lt_growthRatio_cast.le (Nat.cast_nonneg j)
+  have hx : 1 ≤ 2 ^ 12 * (growthRatio : ℝ) ^ ((j : ℝ) + 110) := by
+    have : 1 ≤ (growthRatio : ℝ) ^ ((j : ℝ) + 110) :=
+      Real.one_le_rpow one_lt_growthRatio_cast.le (by positivity)
     linarith
   have h1 := mxProfile_pos .b hx
   have h2 : 0 < (growthRatio : ℝ) ^ (-(3 * (j : ℝ) / 2)) := Real.rpow_pos_of_pos hg _

@@ -25,7 +25,7 @@ Syracuse-periodic, `2^{σ_sd} t < t₁ < 𝓜(t)`, and the weighted central sum 
 satisfies `Z_{N_*}(t₁) > θ_tl + ε_Z`. With the values of the parameters, the conditions read
 `a < 66180 + 4 · 3^{q_*}`, `2^{66176} t < t₁ < 2^{5 · 3^{q_*}} t` and
 `Z_{N_*}(t₁) > 6/7 + 2^{-28}`; here `σ_sd = 4 b₀ = 66176` with first scale `b₀ = 16544`, and
-`N_* = 9853`.
+`N_* = 9690`.
 
 ## Main definitions
 

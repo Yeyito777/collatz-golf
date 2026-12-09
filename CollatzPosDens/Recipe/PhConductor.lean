@@ -15,9 +15,9 @@ public import CollatzPosDens.Recipe.PhH0Large
 The total length of the words read in the first `N_*` generations is below the conductor:
 $$k_{N_*} + \sum_{j<N_*} \mathrm{len}^+(b_j) < q_*.$$
 
-Indeed the left side is less than `1668728 𝗀^{N_*}`
+Indeed the left side is less than `1677050 𝗀^{N_*}`
 (`level_generationThreshold_add_sum_lenPlus_lt`), which is less than
-`q_* = ⌈1668728 · (101/100)^{N_*}⌉` (`logb_two_seedBound_gt`).
+`q_* = ⌈1677050 · (101/100)^{N_*}⌉` (`logb_two_seedBound_gt`).
 
 ## Main results
 

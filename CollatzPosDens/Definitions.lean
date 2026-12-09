@@ -33,6 +33,10 @@ def ReachWithin {α : Type*} (f : α → α) (target n : α) (steps : ℕ) : Pro
 def collatzDensity : ℚ :=
   1 / 2 ^ 2 ^ 2 ^ 163
 
+/-- The improved density constant `1 / 2^2^2^161`, which the proof now reaches. -/
+def improvedDensity : ℚ :=
+  1 / 2 ^ 2 ^ 2 ^ 161
+
 section with_accel
 
 /-- Accelerated Collatz map, aka Syracuse map. Sends odd `n` to `3n + 1` divided by the highest
@@ -49,5 +53,9 @@ section generalized
 @[collatz_pos_dens "def_endpoint_density"]
 noncomputable def collatzDensityDep (t : ℕ) : ℝ :=
   1 / (t ^ (25 / 11 : ℝ) * 2 ^ 2 ^ 2 ^ 163)
+
+/-- The improved endpoint density `1 / (t^(25/11) * 2^2^2^161)`. -/
+noncomputable def improvedDensityDep (t : ℕ) : ℝ :=
+  1 / (t ^ (25 / 11 : ℝ) * 2 ^ 2 ^ 2 ^ 161)
 
 end generalized

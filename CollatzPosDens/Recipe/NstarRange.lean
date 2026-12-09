@@ -14,7 +14,7 @@ public import CollatzPosDens.Recipe.Nstar
 # The position of the generation threshold
 
 The generation threshold lies between the end of the offset selector and the coverage generation:
-`selEnd ≤ generationThreshold ≤ covGen`, that is `29 ≤ 9853 ≤ 23000`.
+`selEnd ≤ generationThreshold ≤ covGen`, that is `29 ≤ 9690 ≤ 23000`.
 
 ## Main results
 

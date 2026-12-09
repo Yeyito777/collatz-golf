@@ -40,10 +40,10 @@ bound, with `Q = h_{b_j} + k_j ≤ 2 b_j`, the inner sum for `h` is the value at
 `CollatzPosDens.liftedTransfer_intCast`. Grouping the histories by their shift `u`, which takes
 fewer than `j^2/82` values (`CollatzPosDens.ncard_historyShift_image_lt`),
 `CollatzPosDens.finsum_weight_mul_abs_le_Hhist` bounds each group by
-`𝓗_hist j^{5/2} 𝗀^{j/2} ⟨g_u⟩_Q` with `𝓗_hist = 344` (it applies as `N_* ≤ J_c ≤ j`).
+`𝓗_hist j^{5/2} 𝗀^{j/2} ⟨g_u⟩_Q` with `𝓗_hist = 346` (it applies as `N_* ≤ J_c ≤ j`).
 The mean `⟨g_u⟩_Q` is the geometric mass `𝐩(𝓕_u)` of the removed words, and
 `𝐩(𝓕_u) ≤ 2^{113}/b_j^6` by `CollatzPosDens.geomMass_firstCrossing_not_lengthOk_le`.
-Since `344/82 ≤ 5`, summing over the shifts gives `5 j^{9/2} 𝗀^{j/2} 2^{113}/b_j^6`.
+Since `346/82 ≤ 5`, summing over the shifts gives `5 j^{9/2} 𝗀^{j/2} 2^{113}/b_j^6`.
 
 ## Main results
 
@@ -222,7 +222,7 @@ private theorem sum_filter_shift_eq_le {t : ℤ} (hodd : Odd t) (ht : 0 < t) {n 
         ((historyEndpoint t h).num : ResidueGroup (hb (scale n) + level n)) ≤
       pairingFactor n * (2 ^ 113 / (scale n : ℝ) ^ 6) := by
   classical
-  have hQ : hb (scale n) + level n ≤ 2 * scale n := by
+  have hQ : 5 * (hb (scale n) + level n) ≤ 12 * scale n := by
     simp only [hb_def, wb_def, level_def]
     omega
   have hsub : (((centralHistories_finite (t : ℚ) n).toFinset.filter
@@ -287,7 +287,7 @@ theorem markedMassUnfiltered_sub_markedMass_le {t : ℤ} (hodd : Odd t)
   calc _ ≤ ∑ _v ∈ Hs.image u, E := sum_le_sum fun v _ => sum_filter_shift_eq_le hodd ht0 hjN X v
     _ = (Hs.image u).card * E := by rw [sum_const, nsmul_eq_mul]
     _ ≤ (j : ℝ) ^ 2 / 82 * E := mul_le_mul_of_nonneg_right hcard hE
-    _ = 344 / 82 *
+    _ = 346 / 82 *
           ((j : ℝ) ^ 2 * (j : ℝ) ^ (5 / 2 : ℝ) * (growthRatio : ℝ) ^ ((j : ℝ) / 2) *
             (2 ^ 113 / (scale j : ℝ) ^ 6)) := by
         simp only [E, pairingFactor, Hhist_cast]

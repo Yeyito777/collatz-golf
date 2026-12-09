@@ -44,8 +44,8 @@ $\Theta^{\circ}_{j,X}(t) - Z_j(t)
 For each of the fewer than `j^2/82` shifts `u`, the finite-transfer estimate at the index `o`
 and the deficit of a full first-crossing family give
 `⟨|f_u|⟩_Q ≤ 2 𝔐_o(k) + 2^{116}/b^6 + 2^{-(K_j+1)}`, and the sharp pairing estimate bounds
-the histories with shift `u` by `𝓗_hist j^{5/2} 𝗀^{j/2}` times this, with `𝓗_hist = 344`
-(it applies as `N_* ≤ J_c ≤ j`). Summing over the shifts and using `344/82 ≤ 5` gives the
+the histories with shift `u` by `𝓗_hist j^{5/2} 𝗀^{j/2}` times this, with `𝓗_hist = 346`
+(it applies as `N_* ≤ J_c ≤ j`). Summing over the shifts and using `346/82 ≤ 5` gives the
 claim.
 
 ## Main results
@@ -137,7 +137,7 @@ theorem abs_markedMassUnfiltered_sub_weightedCentralSum_le {t : ℤ} (hodd : Odd
     rw [← hkdef] at h47
     linarith
   have hb0 : 0 < b := lt_of_lt_of_le (by norm_num) (sixteen544_le_scale j)
-  have hQb : Q ≤ 2 * scale j := by
+  have hQb : 5 * Q ≤ 12 * scale j := by
     have := hb_eq b
     have := level_def j
     omega
@@ -172,7 +172,7 @@ theorem abs_markedMassUnfiltered_sub_weightedCentralSum_le {t : ℤ} (hodd : Odd
     refine sum_congr ?_ fun _ _ => rfl
     ext w
     simp [mem_markedMassUnfilteredWords, V, u, hm', hbdef]
-  set B : ℝ := 344 * (j : ℝ) ^ (5 / 2 : ℝ) * (growthRatio : ℝ) ^ ((j : ℝ) / 2) * ε with hB
+  set B : ℝ := 346 * (j : ℝ) ^ (5 / 2 : ℝ) * (growthRatio : ℝ) ^ ((j : ℝ) / 2) * ε with hB
   have hstep2 : ∀ h₀ ∈ H, ∑ h ∈ hHfin.toFinset with u h = u h₀,
       ((concatWord h).weight : ℝ) * |f (u h₀) (r h)| ≤ B := by
     intro h₀ hh₀
@@ -231,7 +231,7 @@ theorem abs_markedMassUnfiltered_sub_weightedCentralSum_le {t : ℤ} (hodd : Odd
     _ = (historyShift j X t '' H).ncard * B := by
         rw [sum_const, nsmul_eq_mul, Set.ncard_eq_toFinset_card _ hUfin]
     _ ≤ (j : ℝ) ^ 2 / 82 * B := mul_le_mul_of_nonneg_right hUcard.le hBnn
-    _ = 344 / 82 * ((j : ℝ) ^ 2 * (j : ℝ) ^ (5 / 2 : ℝ) * (growthRatio : ℝ) ^ ((j : ℝ) / 2) *
+    _ = 346 / 82 * ((j : ℝ) ^ 2 * (j : ℝ) ^ (5 / 2 : ℝ) * (growthRatio : ℝ) ^ ((j : ℝ) / 2) *
           ε) := by rw [hB]; ring
     _ ≤ 5 * ((j : ℝ) ^ 2 * (j : ℝ) ^ (5 / 2 : ℝ) * (growthRatio : ℝ) ^ ((j : ℝ) / 2) *
           ε) := mul_le_mul_of_nonneg_right (by norm_num) (by positivity)

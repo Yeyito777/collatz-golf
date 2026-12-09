@@ -14,7 +14,7 @@ public import CollatzPosDens.Recipe.TowerExp
 
 This file defines the tower constant
 $$D_A = \mathrm{tow}_3(E_{\mathrm{tow}}) = 2^{2^{2^{E_{\mathrm{tow}}}}} \in \mathbb{N},$$
-the tower of three twos topped by the tower exponent `E_tow = towerExp` (`= 163`).
+the tower of three twos topped by the tower exponent `E_tow = towerExp` (`= 161`).
 
 ## Main definitions
 

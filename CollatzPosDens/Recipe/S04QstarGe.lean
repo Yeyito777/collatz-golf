@@ -20,15 +20,15 @@ public import Mathlib.Algebra.BigOperators.Intervals
 
 Let `b_j` be the scales (`b_0 = 16544`, `b_{j+1} = b_j + ⌈b_j/100⌉`), `k_n = ⌊b_n/4⌋` the residue
 levels, `len⁺` the block length and `𝗀 = 101/100` the growth ratio. We show
-`k_{N_*} + ∑_{j<N_*} len⁺(b_j) < 1668728 𝗀^{N_*}`.
+`k_{N_*} + ∑_{j<N_*} len⁺(b_j) < 1677050 𝗀^{N_*}`.
 
 Write `N = N_*`. The block length satisfies `len⁺(b) ≤ h_b ≤ 8b/5` always, and
 `len⁺(b) ≤ (20001/20000) b` once `b ≥ 2^40`. Since `𝗀 b_t ≤ b_{t+1}`, telescoping gives
 `∑_{j<N} b_j < 100 b_N`, so the terms with `b_j ≥ 2^40` contribute less than `(100 + 1/200) b_N`.
 The terms with `b_j < 2^40` are the first few scales, all below `2^40`, and the same telescoping
 bounds their sum by `100 · 2^41`; as `b_N ≥ 2^57`, their contribution is below `b_N / 200`.
-With `k_N ≤ b_N / 4` the total is below `(20052/200) b_N`, and `b_N < 16644 𝗀^N` concludes, as
-`(20052/200) · 16644 ≤ 1668728`.
+With `k_N ≤ 3 b_N / 4` the total is below `(20152/200) b_N`, and `b_N < 16644 𝗀^N` concludes, as
+`(20152/200) · 16644 ≤ 1677050`.
 
 ## Main results
 
@@ -38,7 +38,7 @@ With `k_N ≤ b_N / 4` the total is below `(20052/200) b_N`, and `b_N < 16644 �
 ## Implementation notes
 
 The estimate holds for every `N ≥ 5700`, so it is proved in that generality and instantiated at
-`N_* = 9853`. The early terms (those with `b_j < 2^40`) are bounded by the telescoping
+`N_* = 9690`. The early terms (those with `b_j < 2^40`) are bounded by the telescoping
 inequality `∑_{j<n, b_j<2^40} b_j ≤ 100 min(b_n, 2^41)` instead of a geometric series below
 `b_L` for the last early index `L`. The lower bound `b_N ≥ 2^57` comes from `b_N ≥ 16544 𝗀^N` and
 `𝗀^{100} ≥ 2` (Bernoulli), weaker than the `b_N > 16544 · 2^{140}` available at `N_*` but enough
@@ -111,10 +111,10 @@ theorem twenty_thousand_mul_lenPlus_le {b : ℕ} (hb : 2 ^ 40 ≤ b) :
   have := twenty_thousand_mul_wd_le hb
   omega
 
-/-- Integer form of the length bound: `4·10^6 (k_N + ∑_{j<N} len⁺(b_j)) < 401040000 b_N`
+/-- Integer form of the length bound: `4·10^6 (k_N + ∑_{j<N} len⁺(b_j)) < 403040000 b_N`
 for `N ≥ 5700`. -/
 theorem level_add_sum_lenPlus_lt_aux {N : ℕ} (hN : 5700 ≤ N) :
-    4000000 * (level N + ∑ j ∈ range N, lenPlus (scale j)) < 401040000 * scale N := by
+    4000000 * (level N + ∑ j ∈ range N, lenPlus (scale j)) < 403040000 * scale N := by
   have hsplit := sum_filter_add_sum_filter_not (range N) (fun j => scale j < 2 ^ 40)
     (fun j => lenPlus (scale j))
   -- the early part
@@ -139,12 +139,12 @@ theorem level_add_sum_lenPlus_lt_aux {N : ℕ} (hN : 5700 ≤ N) :
   omega
 
 /-- **The length bound for large `N`.** For every `N ≥ 5700`,
-`k_N + ∑_{j<N} len⁺(b_j) < 1668728 𝗀^N`. -/
+`k_N + ∑_{j<N} len⁺(b_j) < 1677050 𝗀^N`. -/
 theorem level_add_sum_lenPlus_lt {N : ℕ} (hN : 5700 ≤ N) :
     ((level N + ∑ j ∈ range N, lenPlus (scale j) : ℕ) : ℝ) <
-      1668728 * (growthRatio : ℝ) ^ N := by
+      1677050 * (growthRatio : ℝ) ^ N := by
   have h1 : ((4000000 * (level N + ∑ j ∈ range N, lenPlus (scale j)) : ℕ) : ℝ) <
-      ((401040000 * scale N : ℕ) : ℝ) := by
+      ((403040000 * scale N : ℕ) : ℝ) := by
     exact_mod_cast level_add_sum_lenPlus_lt_aux hN
   have h2 := scale_lt_mul_growthRatio_pow N
   have h3 : 0 < (growthRatio : ℝ) ^ N := pow_pos growthRatio_cast_pos N
@@ -156,12 +156,12 @@ theorem le_generationThreshold_5700 : 5700 ≤ generationThreshold := by
   rw [generationThreshold_def]; decide
 
 /-- The length sum up to generation `N_*` is bounded:
-`k_{N_*} + ∑_{j<N_*} len⁺(b_j) < 1668728 𝗀^{N_*}`. -/
+`k_{N_*} + ∑_{j<N_*} len⁺(b_j) < 1677050 𝗀^{N_*}`. -/
 @[collatz_pos_dens "lem_s04_qstar_ge"]
 theorem level_generationThreshold_add_sum_lenPlus_lt :
     ((level generationThreshold +
         ∑ j ∈ range generationThreshold, lenPlus (scale j) : ℕ) : ℝ) <
-      1668728 * (growthRatio : ℝ) ^ generationThreshold :=
+      1677050 * (growthRatio : ℝ) ^ generationThreshold :=
   level_add_sum_lenPlus_lt le_generationThreshold_5700
 
 end CollatzPosDens

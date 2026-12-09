@@ -16,8 +16,8 @@ public import Mathlib.Tactic.NormNum
 
 The conductor `CollatzPosDens.conductor` and the tower exponent `CollatzPosDens.towerExp` satisfy
 `4 + (317/200) * conductor < 2 ^ towerExp`. Since `conductor = d` is the explicit 49-digit integer
-of `CollatzPosDens.conductor_value` and `towerExp = 163`, this is the exact integer comparison
-`800 + 317 d < 200 · 2^163`.
+of `CollatzPosDens.conductor_value` and `towerExp = 161`, this is the exact integer comparison
+`800 + 317 d < 200 · 2^161`.
 
 ## Main results
 

@@ -5,7 +5,7 @@ Authors: Axiom Math
 -/
 module
 
-public import CollatzPosDens.Main.Main
+public import CollatzPosDens.Main.Improved
 
 /-! # The collatz-golf statement
 
@@ -17,7 +17,7 @@ public import CollatzPosDens.Main.Main
 open Finset
 
 theorem collatz_golf (N : ℕ) :
-    ⌊(N / 2 ^ 2 ^ 2 ^ 163 : ℚ)⌋₊ ≤
+    ⌊(N / 2 ^ 2 ^ 2 ^ 161 : ℚ)⌋₊ ≤
       #{n ∈ range N | ReachWithin collatz 1 n ⌊(10.46 : ℝ) * Real.log n⌋₊} := by
-  have h := positive_density_collatz_reaches_one N
-  rwa [collatzDensity, one_div_mul_eq_div] at h
+  have h := improved_positive_density_collatz_reaches_one N
+  rwa [improvedDensity, one_div_mul_eq_div] at h
