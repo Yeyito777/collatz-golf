@@ -25,3 +25,7 @@ name = "Solution"
 [[lean_lib]]
 name = "Challenge"
 leanOptions = { weak.linter.style.header = false }
+
+[[lean_exe]]
+name = "evil"
+root = "CollatzPosDens.Golf"
