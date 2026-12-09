@@ -1,0 +1,386 @@
+#!/usr/bin/python3 -I
+"""Runs one collatz-golf check in throwaway sandboxes. Root only; the bot calls it through sudo.
+
+  golf-run check JOB     build + export + judge the sources the bot staged in /var/lib/golf/jobs/JOB
+  golf-run promote JOB   keep JOB's build as the cache for the next checks (after its PR merged)
+  golf-run clean JOB     drop JOB's scratch disk
+
+Every untrusted step runs as the unprivileged user `golfbuild` in its own transient systemd unit
+(memory, task, CPU and time limits, no network) and, inside it, in a bubblewrap sandbox that sees
+only /usr, the read-only Lean toolchain and Mathlib, and the job's own scratch directory. Each job
+gets a fresh fixed-size ext4 image, so a submission can only fill its own disk. Nothing the bot
+holds (the repo token, its state) is mounted or readable there.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import threading
+import time
+
+APP = "/opt/golf/app"              # trusted copy of the repo's fixed files
+LEAN = "/opt/golf/lean"            # toolchain
+PACKAGES = "/opt/golf/packages"    # Mathlib & deps, prebuilt from the official cache
+BOT_JOBS = "/var/lib/golf/jobs"    # staged by the bot (user golf)
+STATE = "/var/lib/golf-runner"     # root only: challenge exports, build cache, exports
+MNT = "/srv/golf-jobs"             # per-job scratch filesystems
+SANDBOX_USER = "golfbuild"
+LIB = "CollatzPosDens"
+LIMITS = dict(
+    memory=os.environ.get("GOLF_MEMORY", "6G"),
+    tasks=os.environ.get("GOLF_TASKS", "256"),
+    cpu=os.environ.get("GOLF_CPU", "200%"),
+    build_secs=int(os.environ.get("GOLF_BUILD_SECS", str(3 * 3600))),
+    step_secs=int(os.environ.get("GOLF_STEP_SECS", str(3600))),
+    disk_gb=int(os.environ.get("GOLF_DISK_GB", "16")),
+    log_bytes=4 << 20,
+    export_bytes=4 << 30,
+)
+THEOREM = "collatz_golf"
+AXIOMS = ["propext", "Quot.sound", "Classical.choice"]
+# The constants `lake comparator` exports (Lake/CLI/Check.lean: builtinTargets ++ theorems ++
+# axioms ++ primitiveTargets): exports made here must cover the same closure.
+EXPORT_TARGETS = (["Quot", "Quot.mk", "Quot.lift", "Quot.ind", THEOREM] + AXIOMS + [
+    "Nat.add", "Nat.sub", "Nat.mul", "Nat.pow", "Nat.gcd", "Nat.div", "Nat.mod", "Nat.beq",
+    "Nat.ble", "Nat.land", "Nat.lor", "Nat.xor", "Nat.shiftLeft", "Nat.shiftRight",
+    "String.ofList", "Char.ofNat", "List", "eagerReduce", "Nat", "String", "String.mk", "Char",
+    "optParam", "autoParam", "semiOutParam", "outParam"])
+K_RE = re.compile(r"^(2 \^ [0-9]{1,4}|[0-9]{1,400})$")
+JOB_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+PATH_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.']*$")
+
+
+def die(msg):
+    print(f"golf-run: {msg}", file=sys.stderr)
+    sys.exit(2)
+
+
+def sh(*args, **kw):
+    return subprocess.run(list(args), check=True, **kw)
+
+
+def lean_path(root):
+    paths = [f"{root}/.lake/packages/{p}/.lake/build/lib/lean" for p in sorted(os.listdir(PACKAGES))]
+    return ":".join(paths + [f"{root}/.lake/build/lib/lean"])
+
+
+def bwrap(project, cmd, extra_ro=()):
+    """The inner sandbox: an empty root with /usr, the toolchain, Mathlib (ro) and the project."""
+    args = ["/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
+            "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib",
+            "--symlink", "usr/lib64", "/lib64", "--symlink", "usr/sbin", "/sbin",
+            "--ro-bind", "/etc/ld.so.cache", "/etc/ld.so.cache",
+            "--ro-bind", LEAN, LEAN,
+            "--bind", project, "/work",
+            "--ro-bind", PACKAGES, "/work/.lake/packages",
+            "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--dir", "/tmp/home"]
+    for src, dst in extra_ro:
+        args += ["--ro-bind", src, dst]
+    env = {"PATH": f"{LEAN}/bin:/usr/bin:/bin", "HOME": "/tmp/home", "LEAN_NUM_THREADS": "2",
+           "LEAN_ABORT_ON_PANIC": "1", "LANG": "C.UTF-8",
+           "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "*"}
+    for k, v in env.items():
+        args += ["--setenv", k, v]
+    return args + ["--chdir", "/work", "--"] + cmd
+
+
+def unit(job, stage, inner, secs, rw, split_stderr):
+    """The outer sandbox: a transient unit as golfbuild with hard limits and no network."""
+    props = [
+        f"User={SANDBOX_USER}", f"Group={SANDBOX_USER}",
+        f"MemoryMax={LIMITS['memory']}", "MemorySwapMax=0", f"TasksMax={LIMITS['tasks']}",
+        f"CPUQuota={LIMITS['cpu']}", "CPUWeight=20", "IOWeight=20", f"RuntimeMaxSec={secs}",
+        "PrivateNetwork=yes", "IPAddressDeny=any", "NoNewPrivileges=yes", "PrivateTmp=yes",
+        "ProtectSystem=strict", "ProtectHome=yes", "ProtectProc=invisible",
+        # ProtectKernelTunables/ProtectKernelLogs (over-mounted /proc) and RestrictSUIDSGID (its
+        # seccomp filter) stop bwrap from mounting its own /proc and binds, so they are left out.
+        "PrivateDevices=yes", "ProtectKernelModules=yes", "ProtectControlGroups=yes",
+        "ProtectClock=yes", "LockPersonality=yes", "UMask=0022",
+        "InaccessiblePaths=/var/lib/golf", f"InaccessiblePaths={STATE}", "InaccessiblePaths=/etc/caddy",
+        "InaccessiblePaths=/home", "InaccessiblePaths=/root",
+        "LimitCORE=0", "LimitNOFILE=8192", "KillMode=control-group",
+        f"ReadWritePaths={rw}",
+    ]
+    cmd = ["systemd-run", "--quiet", "--wait", "--collect", "--pipe", f"--unit=golf-{job}-{stage}"]
+    for p in props:
+        cmd += ["-p", p]
+    cmd += ["--"] + inner
+    t0 = time.time()
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE if split_stderr else subprocess.STDOUT)
+    return proc, t0
+
+
+def capped_copy(src, dst, cap):
+    """Copy a stream into a file, keeping at most `cap` bytes (head) plus a note."""
+    n = 0
+    truncated = False
+    while True:
+        chunk = src.read(1 << 16)
+        if not chunk:
+            break
+        if n < cap:
+            dst.write(chunk[: cap - n])
+        n += len(chunk)
+        truncated = truncated or n > cap
+    return n, truncated
+
+
+def run_logged(job, stage, inner, secs, rw, log_path):
+    proc, t0 = unit(job, stage, inner, secs, rw, False)
+    with open(log_path, "wb") as f:
+        n, trunc = capped_copy(proc.stdout, f, LIMITS["log_bytes"])
+        if trunc:
+            f.write(f"\n[log truncated: {n} bytes]\n".encode())
+    rc = proc.wait()
+    return rc, time.time() - t0
+
+
+def run_export(job, stage, inner, rw, out_path, err_path):
+    proc, t0 = unit(job, stage, inner, LIMITS["step_secs"], rw, True)
+    errbuf = []
+    th = threading.Thread(target=lambda: errbuf.append(proc.stderr.read(LIMITS["log_bytes"])))
+    th.start()
+    with open(out_path, "wb") as f:
+        n, trunc = capped_copy(proc.stdout, f, LIMITS["export_bytes"])
+    rc = proc.wait()
+    th.join()
+    with open(err_path, "wb") as f:
+        f.write(errbuf[0] if errbuf else b"")
+    if trunc:
+        rc = rc or 99
+    return rc, time.time() - t0
+
+
+def safe_copy_tree(src, dst):
+    """Copy staged sources without following links; only regular *.lean files with sane names."""
+    count = 0
+    for root, dirs, files in os.walk(src, followlinks=False):
+        rel = os.path.relpath(root, src)
+        for d in list(dirs):
+            st = os.lstat(os.path.join(root, d))
+            if not stat.S_ISDIR(st.st_mode) or not PATH_RE.match(d):
+                die(f"bad staged dir {rel}/{d}")
+        for name in files:
+            p = os.path.join(root, name)
+            st = os.lstat(p)
+            if not stat.S_ISREG(st.st_mode) or not PATH_RE.match(name) or not name.endswith(".lean"):
+                die(f"bad staged file {rel}/{name}")
+            fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
+            with os.fdopen(fd, "rb") as fsrc:
+                out = os.path.normpath(os.path.join(dst, rel, name))
+                os.makedirs(os.path.dirname(out), exist_ok=True)
+                with open(out, "wb") as fdst:
+                    shutil.copyfileobj(fsrc, fdst)
+            count += 1
+    return count
+
+
+def prune_cache(work):
+    """Drop cached build outputs of library modules whose source is gone."""
+    for sub in (".lake/build/lib/lean", ".lake/build/ir"):
+        base = os.path.join(work, sub)
+        for root, dirs, files in os.walk(os.path.join(base, LIB), topdown=False):
+            for name in files:
+                mod = os.path.relpath(os.path.join(root, name), base).split(".")[0]
+                if not os.path.exists(os.path.join(work, mod + ".lean")):
+                    os.unlink(os.path.join(root, name))
+
+
+def mount_scratch(job):
+    img = f"{STATE}/jobs/{job}/scratch.img"
+    mnt = f"{MNT}/{job}"
+    os.makedirs(os.path.dirname(img), exist_ok=True)
+    os.makedirs(mnt, exist_ok=True)
+    if not os.path.ismount(mnt):
+        if os.path.exists(img):
+            os.unlink(img)
+        with open(img, "wb") as f:
+            f.truncate(LIMITS["disk_gb"] << 30)
+        sh("mkfs.ext4", "-q", "-F", "-m", "0", "-E", "lazy_itable_init=1,lazy_journal_init=1", img)
+        sh("mount", "-o", "loop,nosuid,nodev,noatime", img, mnt)
+    os.chmod(mnt, 0o755)
+    return mnt
+
+
+def umount_scratch(job):
+    mnt = f"{MNT}/{job}"
+    if os.path.ismount(mnt):
+        subprocess.run(["umount", "-l", mnt])
+    shutil.rmtree(f"{STATE}/jobs/{job}", ignore_errors=True)
+    if os.path.isdir(mnt):
+        os.rmdir(mnt)
+
+
+def write_project(dst, extra_files):
+    os.makedirs(os.path.join(dst, ".lake", "packages"), exist_ok=True)
+    for name in ("lakefile.toml", "lean-toolchain", "lake-manifest.json"):
+        shutil.copy(os.path.join(APP, name), dst)
+    for name, text in extra_files.items():
+        with open(os.path.join(dst, name), "w") as f:
+            f.write(text)
+
+
+def chown_tree(path, user):
+    sh("chown", "-R", f"{user}:{user}", path)
+
+
+def challenge_export(job, mnt, k, outdir):
+    """Export of the trusted challenge for K; cached by the rendered file's hash."""
+    with open(os.path.join(APP, "challenge", "Challenge.lean.in")) as f:
+        text = f.read().replace("@K@", k)
+    key = hashlib.sha256(text.encode()).hexdigest()[:24]
+    cached = f"{STATE}/challenges/{key}.ndjson"
+    if not os.path.exists(cached):
+        chal = os.path.join(mnt, "challenge")
+        write_project(chal, {"Challenge.lean": text})
+        chown_tree(chal, SANDBOX_USER)
+        rc, secs = run_logged(job, "challenge-build", bwrap(chal, ["lake", "build", "Challenge"]),
+                              LIMITS["step_secs"], chal, f"{outdir}/challenge-build.log")
+        if rc != 0:
+            raise RuntimeError("challenge build failed (checker bug)")
+        tmp = cached + ".tmp"
+        os.makedirs(os.path.dirname(cached), exist_ok=True)
+        rc, _ = run_export(job, "challenge-export",
+                           _with_lean_path(chal, ["leanexport", "Challenge", "--"] + EXPORT_TARGETS),
+                           chal, tmp, f"{outdir}/challenge-export.log")
+        if rc != 0:
+            raise RuntimeError("challenge export failed (checker bug)")
+        os.rename(tmp, cached)
+        shutil.rmtree(chal)
+    return cached, text
+
+
+def _with_lean_path(project, cmd):
+    args = bwrap(project, cmd)
+    i = args.index("--chdir")
+    return args[:i] + ["--setenv", "LEAN_PATH", lean_path("/work")] + args[i:]
+
+
+def check(job):
+    staged = f"{BOT_JOBS}/{job}"
+    with open(f"{staged}/k", "r") as f:
+        k = f.read().strip()
+    if not K_RE.match(k):
+        die("bad k")
+    outdir = f"{STATE}/jobs/{job}/out"
+    shutil.rmtree(outdir, ignore_errors=True)
+    os.makedirs(outdir)
+    result = {"job": job, "k": k, "ok": False, "stage": None, "secs": {}}
+
+    def finish():
+        with open(f"{outdir}/result.json", "w") as f:
+            json.dump(result, f, indent=1)
+        # Hand the logs back to the bot.
+        dst = f"{staged}/out"
+        shutil.rmtree(dst, ignore_errors=True)
+        os.makedirs(dst)
+        for name in os.listdir(outdir):
+            if name.endswith((".log", ".json")):
+                shutil.copy(f"{outdir}/{name}", dst)
+        chown_tree(dst, "golf")
+        print(json.dumps(result))
+
+    mnt = mount_scratch(job)
+    try:
+        t = time.time()
+        chal_export, _ = challenge_export(job, mnt, k, outdir)
+        result["secs"]["challenge"] = round(time.time() - t, 1)
+
+        work = os.path.join(mnt, "work")
+        shutil.rmtree(work, ignore_errors=True)
+        os.makedirs(work)
+        cache = f"{STATE}/cache/build"
+        os.makedirs(os.path.join(work, ".lake"))
+        if os.path.isdir(cache):
+            sh("cp", "-a", cache, os.path.join(work, ".lake", "build"))
+        n = safe_copy_tree(f"{staged}/src", work)
+        write_project(work, {})
+        shutil.copy(os.path.join(APP, "Solution.lean"), work)
+        prune_cache(work)
+        chown_tree(work, SANDBOX_USER)
+        result["files"] = n
+
+        result["stage"] = "build"
+        rc, secs = run_logged(job, "build", bwrap(work, ["lake", "build", "Solution"]),
+                              LIMITS["build_secs"], work, f"{outdir}/build.log")
+        result["secs"]["build"] = round(secs, 1)
+        if rc != 0:
+            result["message"] = f"build failed (exit {rc})"
+            return finish()
+
+        result["stage"] = "export"
+        sol_export = f"{outdir}/solution.ndjson"
+        rc, secs = run_export(job, "export", _with_lean_path(work, ["leanexport", "Solution", "--"] + EXPORT_TARGETS),
+                              work, sol_export, f"{outdir}/export.log")
+        result["secs"]["export"] = round(secs, 1)
+        if rc != 0:
+            result["message"] = f"export failed (exit {rc})"
+            return finish()
+
+        # Judge: nothing untrusted runs here; the exports are data for the kernels.
+        result["stage"] = "judge"
+        judge = os.path.join(mnt, "judge")
+        os.makedirs(judge, exist_ok=True)
+        shutil.copy(chal_export, f"{judge}/challenge.ndjson")
+        shutil.copy(sol_export, f"{judge}/solution.ndjson")
+        shutil.copy(os.path.join(APP, "challenge", "comparator.json"), f"{judge}/comparator.json")
+        for p in os.listdir(judge):
+            os.chmod(f"{judge}/{p}", 0o444)
+        os.chmod(judge, 0o555)
+        jtmp = os.path.join(mnt, "judge-tmp")
+        os.makedirs(jtmp, exist_ok=True)
+        chown_tree(jtmp, SANDBOX_USER)
+        inner = ["/usr/bin/env", f"PATH={LEAN}/bin:/usr/bin:/bin", "HOME=" + jtmp, "TMPDIR=" + jtmp,
+                 f"{LEAN}/bin/lake", "-d", judge, "comparator", "--config", f"{judge}/comparator.json",
+                 "--challenge-from-export", f"{judge}/challenge.ndjson",
+                 "--solution-from-export", f"{judge}/solution.ndjson"]
+        rc, secs = run_logged(job, "judge", inner, LIMITS["step_secs"], jtmp, f"{outdir}/judge.log")
+        result["secs"]["judge"] = round(secs, 1)
+        if rc != 0:
+            result["message"] = f"comparator rejected (exit {rc})"
+            return finish()
+        result["ok"] = True
+        result["stage"] = "done"
+        result["message"] = "accepted"
+        return finish()
+    except Exception as e:  # noqa: BLE001
+        result["message"] = f"checker error: {e}"
+        result["checker_error"] = True
+        return finish()
+
+
+def promote(job):
+    src = f"{MNT}/{job}/work/.lake/build"
+    if not os.path.isdir(src):
+        die("no build to promote")
+    dst = f"{STATE}/cache/build"
+    tmp = dst + ".new"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    sh("cp", "-a", src, tmp)
+    sh("chown", "-R", "root:root", tmp)
+    shutil.rmtree(dst, ignore_errors=True)
+    os.rename(tmp, dst)
+
+
+def main():
+    if os.geteuid() != 0:
+        die("must run as root")
+    if len(sys.argv) != 3 or sys.argv[1] not in ("check", "promote", "clean") or not JOB_RE.match(sys.argv[2]):
+        die("usage: golf-run check|promote|clean JOB")
+    cmd, job = sys.argv[1:]
+    if cmd == "check":
+        check(job)
+    elif cmd == "promote":
+        promote(job)
+    else:
+        umount_scratch(job)
+
+
+if __name__ == "__main__":
+    main()

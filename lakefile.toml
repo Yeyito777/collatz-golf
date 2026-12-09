@@ -1,0 +1,27 @@
+name = "collatz_golf"
+defaultTargets = ["Solution"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+weak.linter.mathlibStandardSet = true
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0-rc2"
+
+# The proof. Submissions may add, change or delete files under CollatzPosDens/ (and CollatzPosDens.lean).
+[[lean_lib]]
+name = "CollatzPosDens"
+
+# Fixed: imports CollatzPosDens.Golf, which must prove `collatz_golf`.
+[[lean_lib]]
+name = "Solution"
+
+# Rendered by the checker from challenge/Challenge.lean.in for the claimed K.
+[[lean_lib]]
+name = "Challenge"
+leanOptions = { weak.linter.style.header = false }

@@ -1,0 +1,20 @@
+[Unit]
+Description=collatz-golf bot: checks PRs, merges records, rebuilds the site
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=golf
+Group=golf
+ExecStart=/usr/bin/python3 -I /opt/golf/app/checker/golfbot.py
+Restart=always
+RestartSec=30
+Environment=GOLF_REPO=Yeyito777/collatz-golf
+# sudo (for golf-run) needs privilege escalation, so no NoNewPrivileges here.
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/golf /srv/golf
+
+[Install]
+WantedBy=multi-user.target

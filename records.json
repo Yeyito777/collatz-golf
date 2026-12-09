@@ -1,0 +1,14 @@
+{
+ "records": [
+  {
+   "k": "2^163",
+   "x": 163.0,
+   "name": "AxiomMath (Kenny Lau)",
+   "date": "2026-10-14",
+   "links": [
+    {"label": "paper", "url": "https://hexagonmath.org/abs/2610.00249"},
+    {"label": "Lean", "url": "https://github.com/AxiomMath/CollatzPositiveDensity"}
+   ]
+  }
+ ]
+}

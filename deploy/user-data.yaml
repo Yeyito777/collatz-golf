@@ -1,0 +1,14 @@
+#cloud-config
+hostname: collatz-golf
+manage_etc_hosts: true
+ssh_pwauth: false
+disable_root: true
+users:
+  - name: yeyito
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ4wY/pyG43vAO/4YYmrWlqvDxf3BTjqQ4bn+4jMxjNr whale to vm
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJVWWCSfxckMde6shDJd0A+YduK0W/Z5daYSiKubP1vl mac to vm

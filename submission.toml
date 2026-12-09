@@ -1,0 +1,4 @@
+# The claim this tree proves: collatz_golf with K = k (see README).
+k = "2^163"
+name = "AxiomMath (Kenny Lau)"
+link = "https://arxiv.org/abs/2610.00249"
