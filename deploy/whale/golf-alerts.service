@@ -1,0 +1,6 @@
+[Unit]
+Description=collatz-golf: alert Paramount on accepted outside PRs and bot errors
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/Workspace/active-development/collatz-golf/deploy/whale/golf-alerts.py

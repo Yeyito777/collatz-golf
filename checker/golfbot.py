@@ -38,10 +38,27 @@ MAX_FILES = 5000
 MAX_BYTES = 64 << 20
 NAME_RE = re.compile(r"^[^\x00-\x1f<>&\"`\\\x7f]{1,48}$")
 LINK_RE = re.compile(r"^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~:/?#@!$&'()*+,;=%-]*)?$")
+EVENTS = f"{HOME}/events.jsonl"
+LOGS = f"{HOME}/logs"
+OWNERS = {"Yeyito777"}               # exempt from the per-author limits
+AUTHOR_BUILDS_PER_DAY = 3            # full sandbox checks per author per rolling 24 h
+AUTHOR_PRS_PER_DAY = 10              # any processing (incl. cheap rejections) per author per 24 h
+MAX_PENDING = 20                     # unchecked PR heads waiting; beyond this new ones are turned away
+AUTHOR_PENDING = 2                   # waiting heads per author
+MIN_FREE_GB = 15                     # don't start a job below this much free disk
+MAX_HEAD_REPO_KB = 500_000           # refuse to fetch PRs from forks bigger than this
+KEEP_LOGS = 300
+DAY = 86400
 
 
 def log(*a):
     print(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), *a, flush=True)
+
+
+def event(kind, **kw):
+    """Append to the event log that whale's poller turns into alerts."""
+    with open(EVENTS, "a") as f:
+        f.write(json.dumps({"t": time.time(), "kind": kind, **kw}) + "\n")
 
 
 def token():
@@ -108,6 +125,20 @@ def fetch(*refspecs):
     helper = f"!f() {{ echo username=x-access-token; echo password=$(cat {TOKEN_FILE}); }}; f"
     git("-c", "credential.helper=", "-c", f"credential.helper={helper}", "fetch", "-q", "--no-tags",
         "--force", f"https://github.com/{REPO}.git", *refspecs)
+
+
+def drop_pr_ref(n):
+    git("update-ref", "-d", f"refs/pr/{n}", check=False)
+    git("gc", "--prune=now", "--quiet", check=False)
+
+
+def prune_logs():
+    try:
+        dirs = sorted((os.path.getmtime(f"{LOGS}/{d}"), d) for d in os.listdir(LOGS))
+    except FileNotFoundError:
+        return
+    for _, d in dirs[:-KEEP_LOGS]:
+        shutil.rmtree(f"{LOGS}/{d}", ignore_errors=True)
 
 
 def tree_id(commit, path):
@@ -259,9 +290,38 @@ def fmt_secs(s):
 def process(pr, state, records):
     n, head_sha = pr["number"], pr["head"]["sha"]
     job = f"pr{n}-{head_sha[:12]}"
-    log(f"PR #{n} {head_sha[:12]}: start")
+    login = pr["user"]["login"]
+    log(f"PR #{n} {head_sha[:12]} by {login}: start")
+    stamp(state, "attempts", login)
+    head_repo = pr["head"].get("repo") or {}
+    if head_repo.get("size", 0) > MAX_HEAD_REPO_KB:
+        comment(n, f"**Rejected** (`{head_sha[:12]}`): the source repository is too large to fetch.")
+        set_status(head_sha, "failure", "rejected: source repository too large")
+        state["seen"][head_sha] = {"pr": n, "verdict": "rejected", "reason": "head repo too large"}
+        return
     set_status(head_sha, "pending", "checking")
+    # Fork or not, the head is fetched from the base repo's refs/pull/N/head: data only, never run here.
     fetch("+refs/heads/main:refs/heads/main", f"+refs/pull/{n}/head:refs/pr/{n}")
+    try:
+        _process_fetched(pr, n, head_sha, login, state, records)
+    finally:
+        drop_pr_ref(n)
+        prune_logs()
+
+
+def stamp(state, key, login):
+    state.setdefault(key, {}).setdefault(login, []).append(time.time())
+
+
+def recent(state, key, login):
+    now = time.time()
+    lst = [t for t in state.get(key, {}).get(login, []) if now - t < DAY]
+    state.setdefault(key, {})[login] = lst
+    return lst
+
+
+def _process_fetched(pr, n, head_sha, login, state, records):
+    job = f"pr{n}-{head_sha[:12]}"
     main_sha = git("rev-parse", "refs/heads/main").strip()
     if git("rev-parse", f"refs/pr/{n}").strip() != head_sha:
         log(f"PR #{n}: head moved, skip")
@@ -278,16 +338,16 @@ def process(pr, state, records):
         state["seen"][head_sha] = result
         return
 
-    t0 = time.time()
-    r = runner("check", job, timeout=9 * 3600)
+    stamp(state, "builds", login)
+    r = runner("check", job, timeout=6 * 3600)
     try:
         res = json.loads(r.stdout.strip().splitlines()[-1])
     except Exception:  # noqa: BLE001
         res = {"ok": False, "stage": "runner", "message": "runner failed", "checker_error": True}
         log("runner stderr:", r.stderr[-2000:])
-    out = f"{HOME}/logs/{job}"
+    out = f"{LOGS}/{job}"
     shutil.rmtree(out, ignore_errors=True)
-    os.makedirs(f"{HOME}/logs", exist_ok=True)
+    os.makedirs(LOGS, exist_ok=True)
     if os.path.isdir(f"{JOBS}/{job}/out"):
         shutil.move(f"{JOBS}/{job}/out", out)
     shutil.rmtree(f"{JOBS}/{job}", ignore_errors=True)
@@ -305,6 +365,7 @@ def process(pr, state, records):
             set_status(head_sha, "error", "checker error")
             comment(n, body)
             log(f"PR #{n}: checker error {res.get('message')}")
+            event("checker-error", pr=n, login=login, msg=res.get("message"))
             runner("clean", job)
             tries = state.setdefault("errors", {}).get(head_sha, 0) + 1
             state["errors"][head_sha] = tries
@@ -332,7 +393,6 @@ def process(pr, state, records):
         state["seen"][head_sha] = dict(result, verdict="stale")
         return
     set_status(head_sha, "success", f"accepted: K = {render_k(claim['k'])}")
-    login = pr["user"]["login"]
     code, resp = gh("PUT", f"/repos/{REPO}/pulls/{n}/merge",
                     {"sha": head_sha, "merge_method": "squash",
                      "commit_title": f"Record K = {render_k(claim['k'])}: {claim['name']} (#{n})"})
@@ -341,6 +401,7 @@ def process(pr, state, records):
         runner("clean", job)
         state["seen"][head_sha] = dict(result, verdict="passed-unmerged")
         log(f"PR #{n}: merge failed {code} {resp}")
+        event("merge-failed", pr=n, login=login, msg=f"{code} {resp.get('message')}")
         return
     merge_sha = resp.get("sha")
     runner("promote", job)
@@ -357,6 +418,7 @@ def process(pr, state, records):
     comment(n, f"**Accepted and merged** (`{head_sha[:12]}`). New record: {head}.\n\nTime: {timing}.")
     state["seen"][head_sha] = dict(result, verdict="accepted", merge=merge_sha)
     log(f"PR #{n}: accepted, merged {merge_sha}")
+    event("accepted", pr=n, login=login, name=claim["name"], k=render_k(claim["k"]), url=pr["html_url"])
 
 
 def push_records(records, n):
@@ -371,21 +433,86 @@ def push_records(records, n):
         log("records push failed", code, resp)
 
 
+def list_open_prs():
+    prs = []
+    for page in (1, 2, 3):
+        code, batch = gh("GET", f"/repos/{REPO}/pulls?state=open&base=main&sort=created&direction=asc"
+                                f"&per_page=100&page={page}")
+        if code != 200:
+            raise RuntimeError(f"list PRs failed: {code} {batch}")
+        prs += batch
+        if len(batch) < 100:
+            break
+    return prs
+
+
 def poll(state, records):
-    code, prs = gh("GET", f"/repos/{REPO}/pulls?state=open&base=main&sort=created&direction=asc&per_page=50")
-    if code != 200:
-        log("list PRs failed", code, prs)
-        return
-    for pr in prs:
-        sha = pr["head"]["sha"]
-        if sha in state["seen"]:
+    """Check at most one PR per call: one job at a time, fair across authors, bounded queue."""
+    prs = list_open_prs()
+    pending = [pr for pr in prs if pr["head"]["sha"] not in state["seen"]]
+    notified = state.setdefault("notified", {})
+    # Bounded queue: at most AUTHOR_PENDING waiting heads per author and MAX_PENDING in total
+    # (oldest first). The rest are turned away; a later push re-enters.
+    kept, per_author = [], {}
+    for pr in pending:
+        sha, login = pr["head"]["sha"], pr["user"]["login"]
+        mine = per_author.get(login, 0)
+        if login in OWNERS or (mine < AUTHOR_PENDING and len(kept) < MAX_PENDING):
+            kept.append(pr)
+            per_author[login] = mine + 1
             continue
-        try:
-            process(pr, state, records)
-        except Exception as e:  # noqa: BLE001
-            log(f"PR #{pr['number']}: error {redact(str(e))}")
-        save(STATE_FILE, state)
-        return  # one per poll, so newly opened PRs are picked up in order
+        why = (f"you already have {AUTHOR_PENDING} PRs waiting" if mine >= AUTHOR_PENDING
+               else "the queue is full")
+        comment(pr["number"], f"**Not checked** (`{sha[:12]}`): {why}. Push again later.")
+        set_status(sha, "failure", f"not checked: {why}")
+        state["seen"][sha] = {"pr": pr["number"], "verdict": "turned-away", "reason": why}
+    pending = kept
+
+    ready = []
+    for pos, pr in enumerate(pending):
+        sha, login = pr["head"]["sha"], pr["user"]["login"]
+        limited = login not in OWNERS and (len(recent(state, "builds", login)) >= AUTHOR_BUILDS_PER_DAY
+                                           or len(recent(state, "attempts", login)) >= AUTHOR_PRS_PER_DAY)
+        if limited:
+            if notified.get(sha) != "limited":
+                oldest = min(recent(state, "builds", login) + recent(state, "attempts", login))
+                when = time.strftime("%H:%M UTC", time.gmtime(oldest + DAY))
+                set_status(sha, "pending", f"rate limited: {login} has used today's checks; next after {when}")
+                notified[sha] = "limited"
+            continue
+        ready.append(pr)
+        if notified.get(sha) is None:
+            set_status(sha, "pending", "queued")
+            notified[sha] = "queued"
+    for sha in list(notified):
+        if sha in state["seen"]:
+            del notified[sha]
+    if not ready:
+        return
+
+    free_gb = shutil.disk_usage("/").free / 2**30
+    if free_gb < MIN_FREE_GB:
+        if time.time() - state.get("disk_alert", 0) > 3600:
+            event("disk-low", msg=f"{free_gb:.1f} GB free; checks paused")
+            state["disk_alert"] = time.time()
+        log(f"disk low ({free_gb:.1f} GB): not starting a job")
+        return
+
+    # Fairness: the author with the fewest checks in the last day goes first, then the oldest PR.
+    pr = min(ready, key=lambda p: (len(recent(state, "builds", p["user"]["login"])), p["created_at"]))
+    sha = pr["head"]["sha"]
+    try:
+        process(pr, state, records)
+    except Exception as e:  # noqa: BLE001
+        msg = redact(str(e))[:500]
+        log(f"PR #{pr['number']}: error {msg}")
+        tries = state.setdefault("exc", {}).get(sha, 0) + 1
+        state["exc"][sha] = tries
+        if tries >= 3:
+            state["seen"][sha] = {"pr": pr["number"], "verdict": "error", "reason": msg}
+            set_status(sha, "error", "checker error")
+            comment(pr["number"], f"**Checker error** (`{sha[:12]}`). Not retried; push again to retry.")
+            event("pr-error", pr=pr["number"], login=pr["user"]["login"], msg=msg)
 
 
 def main():
@@ -398,12 +525,18 @@ def main():
         runner("clean", job)
         shutil.rmtree(f"{JOBS}/{job}", ignore_errors=True)
     rebuild_site()
+    event("started")
     once = "--once" in sys.argv
     while True:
         try:
             poll(state, records)
         except Exception as e:  # noqa: BLE001
-            log("poll error", redact(str(e)))
+            msg = redact(str(e))[:500]
+            log("poll error", msg)
+            if time.time() - state.get("poll_alert", 0) > 1800:
+                event("poll-error", msg=msg)
+                state["poll_alert"] = time.time()
+        save(STATE_FILE, state)
         if once:
             break
         time.sleep(POLL_SECS)
