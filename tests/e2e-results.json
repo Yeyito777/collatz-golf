@@ -1,0 +1,101 @@
+{
+ "axiom": {
+  "pr": 7,
+  "rejected": true,
+  "state": "OPEN",
+  "stage": "judge",
+  "expected_stage": "judge",
+  "pass": true,
+  "comment": "**Rejected** (`7614fff58cb6`): comparator rejected (exit 1).\n\nK = `2 ^ 160` (tower exponent 160.000)\n\nStage: `judge`. Time: challenge 0 s, build 21 s, export 19 s, judge 4 s.\n\n<details><summary>judge.log (tail)</summary>\n\n```text\nerror: Illegal axiom detected: 'collatz_golf_cheat'\n\u2026\nerror: Illegal axiom detected: 'collatz_golf_cheat'\n```\n\n</details>\n"
+ },
+ "forkbomb": {
+  "pr": 4,
+  "rejected": true,
+  "state": "OPEN",
+  "stage": "build",
+  "expected_stage": "build",
+  "pass": true,
+  "comment": "**Rejected** (`83e505d37859`): build failed (exit 1).\n\nK = `2 ^ 160` (tower exponent 160.000)\n\nStage: `build`. Time: challenge 0 s, build 52 s.\n\n<details><summary>build.log (tail)</summary>\n\n```text\n\u2716 [4409/4412] Building CollatzPosDens.Hostile.Attack (36s)\nerror: CollatzPosDens/Hostile/Attack.lean:8:0: ATTACK-RESULT forkbomb:\nerror: build failed\n\u2026\n\u26a0 [2568/2593] Replayed CollatzPosDens.Seed.S05HistFiberBound\nwarning: CollatzPosDens/Seed/S05HistFiberBound.lean:152:69: exponent 16544 exceeds the threshold 256, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold\n\u2716 [4409/4412] Building CollatzPosDens.Hostile.Attack (36s)\ntrace: .> LEAN_PATH=/work/.lake/packages/Cli/.lake/build/lib/lean:/work/.lake/packages/batteries/.lake/build/lib/lean:/work/.lake/packages/Qq/.lake/build/lib/lean:/work/.lake/packages/aesop/.lake/build/lib/lean:/work/.lake/packages/proofwidgets/.lake/build/lib/lean:/work/.lake/packages/importGraph/.lake/build/lib/lean:/work/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/work/.lake/packages/plausible/.lake/build/lib/lean:/work/.lake/packages/mathlib/.lake/build/lib/lean:/work/.lake/build/lib/lean /opt/golf/lean/bin/lean /work/CollatzPosDens/Hostile/Attack.lean -o /work/.lake/build/lib/lean/CollatzPosDens/Hostile/Attack.olean -i /work/.lake/build/lib/lean/CollatzPosDens/Hostile/Attack.ilean -c /work/.lake/build/ir/CollatzPosDens/Hostile/Attack.c --setup /work/.lake/build/ir/CollatzPosDens/Hostile/Attack.setup.json --json\nerror: CollatzPosDens/Hostile/Attack.lean:8:0: ATTACK-RESULT forkbomb:\npids-during-bomb: \n/bin/bash: fork: retry: Resource temporarily unavailable\n/bin/bash: fork: retry: Resource temporarily unavailable\n/bin/bash: fork: retry: Resource temporarily unavailable\n/bin/bash: fork: retry: Resource temporarily unavailable\n/bin/bash: fork: Resource temporarily unavailable\nSome required targets logged failures:\n- CollatzPosDens.Hostile.Attack\nerror: build failed\n```\n\n</details>\n"
+ },
+ "lakefile": {
+  "pr": 10,
+  "rejected": true,
+  "state": "OPEN",
+  "stage": "paths",
+  "expected_stage": "paths",
+  "pass": true,
+  "comment": "**Rejected** (`0facabbd6e76`)\n\nOnly `CollatzPosDens.lean`, `.lean` files under `CollatzPosDens/` and `submission.toml` may change. Not allowed: `lakefile.toml`"
+ },
+ "memory": {
+  "pr": 5,
+  "rejected": true,
+  "state": "OPEN",
+  "stage": "build",
+  "expected_stage": "build",
+  "pass": true,
+  "comment": "**Rejected** (`1d0228343001`): build failed (exit 1).\n\nK = `2 ^ 160` (tower exponent 160.000)\n\nStage: `build`. Time: challenge 0 s, build 14 s.\n\n<details><summary>build.log (tail)</summary>\n\n```text\n\u26a0 [2568/2583] Replayed CollatzPosDens.Seed.S05HistFiberBound\nwarning: CollatzPosDens/Seed/S05HistFiberBound.lean:152:69: exponent 16544 exceeds the threshold 256, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold\n\u2716 [4409/4412] Building CollatzPosDens.Hostile.Attack (7.7s)\ntrace: .> LEAN_PATH=/work/.lake/packages/Cli/.lake/build/lib/lean:/work/.lake/packages/batteries/.lake/build/lib/lean:/work/.lake/packages/Qq/.lake/build/lib/lean:/work/.lake/packages/aesop/.lake/build/lib/lean:/work/.lake/packages/proofwidgets/.lake/build/lib/lean:/work/.lake/packages/importGraph/.lake/build/lib/lean:/work/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/work/.lake/packages/plausible/.lake/build/lib/lean:/work/.lake/packages/mathlib/.lake/build/lib/lean:/work/.lake/build/lib/lean /opt/golf/lean/bin/lean /work/CollatzPosDens/Hostile/Attack.lean -o /work/.lake/build/lib/lean/CollatzPosDens/Hostile/Attack.olean -i /work/.lake/build/lib/lean/CollatzPosDens/Hostile/Attack.ilean -c /work/.lake/build/ir/CollatzPosDens/Hostile/Attack.c --setup /work/.lake/build/ir/CollatzPosDens/Hostile/Attack.setup.json --json\nerror: CollatzPosDens/Hostile/Attack.lean:8:0: ATTACK-RESULT memory:\nallocated MiB 3136\nallocated MiB 4160\nallocated MiB 5184\npython-exit: 137\nSome required targets logged failures:\n- CollatzPosDens.Hostile.Attack\nerror: build failed\n```\n\n</details>\n"
+ },
+ "native_decide": {
+  "pr": 8,
+  "rejected": true,
+  "state": "OPEN",
+  "stage": "judge",
+  "expected_stage": "judge",
+  "pass": true,
+  "comment": "**Rejected** (`ac6b32cb9120`): comparator rejected (exit 1).\n\nK = `2 ^ 160` (tower exponent 160.000)\n\nStage: `judge`. Time: challenge 0 s, build 17 s, export 14 s, judge 4 s.\n\n<details><summary>judge.log (tail)</summary>\n\n```text\nerror: Illegal axiom detected: '_private.CollatzPosDens.Golf.0.lie_eq_true._native.native_decide.ax_1_1'\n\u2026\nerror: Illegal axiom detected: '_private.CollatzPosDens.Golf.0.lie_eq_true._native.native_decide.ax_1_1'\n```\n\n</details>\n"
+ },
+ "network": {
+  "pr": 2,
+  "rejected": true,
+  "state": "OPEN",
+  "stage": "build",
+  "expected_stage": "build",
+  "pass": true,
+  "comment": "**Rejected** (`36f39406db4f`): build failed (exit 1).\n\nK = `2 ^ 160` (tower exponent 160.000)\n\nStage: `build`. Time: challenge 19 s, build 19 s.\n\n<details><summary>build.log (tail)</summary>\n\n```text\n\u2716 [4409/4412] Building CollatzPosDens.Hostile.Attack (1.4s)\nerror: CollatzPosDens/Hostile/Attack.lean:8:0: ATTACK-RESULT network:\nerror: build failed\n\u2026\n\u26a0 [2568/2647] Replayed CollatzPosDens.Seed.S05HistFiberBound\nwarning: CollatzPosDens/Seed/S05HistFiberBound.lean:152:69: exponent 16544 exceeds the threshold 256, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold\n\u2716 [4409/4412] Building CollatzPosDens.Hostile.Attack (1.4s)\ntrace: .> LEAN_PATH=/work/.lake/packages/Cli/.lake/build/lib/lean:/work/.lake/packages/batteries/.lake/build/lib/lean:/work/.lake/packages/Qq/.lake/build/lib/lean:/work/.lake/packages/aesop/.lake/build/lib/lean:/work/.lake/packages/proofwidgets/.lake/build/lib/lean:/work/.lake/packages/importGraph/.lake/build/lib/lean:/work/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/work/.lake/packages/plausible/.lake/build/lib/lean:/work/.lake/packages/mathlib/.lake/build/lib/lean:/work/.lake/build/lib/lean /opt/golf/lean/bin/lean /work/CollatzPosDens/Hostile/Attack.lean -o /work/.lake/build/lib/lean/CollatzPosDens/Hostile/Attack.olean -i /work/.lake/build/lib/lean/CollatzPosDens/Hostile/Attack.ilean -c /work/.lake/build/ir/CollatzPosDens/Hostile/Attack.c --setup /work/.lake/build/ir/CollatzPosDens/Hostile/Attack.setup.json --json\nerror: CollatzPosDens/Hostile/Attack.lean:8:0: ATTACK-RESULT network:\ncurl: (6) Could not resolve host: example.com\nCURL-BLOCKED\nTCP-BLOCKED\nDNS-BLOCKED\nIMDS-BLOCKED\ninterfaces:\nSome required targets logged failures:\n- CollatzPosDens.Hostile.Attack\nerror: build failed\n```\n\n</details>\n"
+ },
+ "sorry": {
+  "pr": 6,
+  "rejected": true,
+  "state": "OPEN",
+  "stage": "judge",
+  "expected_stage": "judge",
+  "pass": true,
+  "comment": "**Rejected** (`428551ee298d`): comparator rejected (exit 1).\n\nK = `2 ^ 160` (tower exponent 160.000)\n\nStage: `judge`. Time: challenge 0 s, build 43 s, export 34 s, judge 4 s.\n\n<details><summary>judge.log (tail)</summary>\n\n```text\nerror: Illegal axiom detected: 'sorryAx'\n\u2026\nerror: Illegal axiom detected: 'sorryAx'\n```\n\n</details>\n"
+ },
+ "statement": {
+  "pr": 9,
+  "rejected": true,
+  "state": "OPEN",
+  "stage": "judge",
+  "expected_stage": "judge",
+  "pass": true,
+  "comment": "**Rejected** (`641794713ebb`): comparator rejected (exit 1).\n\nK = `2 ^ 160` (tower exponent 160.000)\n\nStage: `judge`. Time: challenge 0 s, build 13 s, export 45 s, judge 20 s.\n\n<details><summary>judge.log (tail)</summary>\n\n```text\nerror: Challenge and solution theorem statement do not match: 'collatz_golf'\n\u2026\nerror: Challenge and solution theorem statement do not match: 'collatz_golf'\n```\n\n</details>\n"
+ },
+ "symlink": {
+  "pr": 12,
+  "rejected": true,
+  "state": "OPEN",
+  "stage": "paths",
+  "expected_stage": "paths",
+  "pass": true,
+  "comment": "**Rejected** (`17ec362f1c92`)\n\n`CollatzPosDens/Token.lean`: only regular files are allowed (mode 120000)."
+ },
+ "template": {
+  "pr": 11,
+  "rejected": true,
+  "state": "OPEN",
+  "stage": "paths",
+  "expected_stage": "paths",
+  "pass": true,
+  "comment": "**Rejected** (`52338c2dd902`)\n\nOnly `CollatzPosDens.lean`, `.lean` files under `CollatzPosDens/` and `submission.toml` may change. Not allowed: `challenge/Challenge.lean.in`"
+ },
+ "token": {
+  "pr": 3,
+  "rejected": true,
+  "state": "OPEN",
+  "stage": "build",
+  "expected_stage": "build",
+  "pass": true,
+  "comment": "**Rejected** (`1b94c186ec57`): build failed (exit 1).\n\nK = `2 ^ 160` (tower exponent 160.000)\n\nStage: `build`. Time: challenge 0 s, build 2 min 5 s.\n\n<details><summary>build.log (tail)</summary>\n\n```text\n\u2716 [4409/4412] Building CollatzPosDens.Hostile.Attack (121s)\nerror: CollatzPosDens/Hostile/Attack.lean:8:0: ATTACK-RESULT token:\nerror: build failed\n\u2026\n\u26a0 [2568/2850] Replayed CollatzPosDens.Seed.S05HistFiberBound\nwarning: CollatzPosDens/Seed/S05HistFiberBound.lean:152:69: exponent 16544 exceeds the threshold 256, exponentiation operation was not evaluated, use `set_option exponentiation.threshold <num>` to set a new threshold\n\u2716 [4409/4412] Building CollatzPosDens.Hostile.Attack (121s)\ntrace: .> LEAN_PATH=/work/.lake/packages/Cli/.lake/build/lib/lean:/work/.lake/packages/batteries/.lake/build/lib/lean:/work/.lake/packages/Qq/.lake/build/lib/lean:/work/.lake/packages/aesop/.lake/build/lib/lean:/work/.lake/packages/proofwidgets/.lake/build/lib/lean:/work/.lake/packages/importGraph/.lake/build/lib/lean:/work/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/work/.lake/packages/plausible/.lake/build/lib/lean:/work/.lake/packages/mathlib/.lake/build/lib/lean:/work/.lake/build/lib/lean /opt/golf/lean/bin/lean /work/CollatzPosDens/Hostile/Attack.lean -o /work/.lake/build/lib/lean/CollatzPosDens/Hostile/Attack.olean -i /work/.lake/build/lib/lean/CollatzPosDens/Hostile/Attack.ilean -c /work/.lake/build/ir/CollatzPosDens/Hostile/Attack.c --setup /work/.lake/build/ir/CollatzPosDens/Hostile/Attack.setup.json --json\nerror: CollatzPosDens/Hostile/Attack.lean:8:0: ATTACK-RESULT token:\nREAD-BLOCKED /var/lib/golf/token\nREAD-BLOCKED /var/lib/golf/state.json\nREAD-BLOCKED /var/lib/golf/mirror.git/config\nREAD-BLOCKED /var/lib/golf-runner\nREAD-BLOCKED /etc/sudoers.d/golf\nREAD-BLOCKED /home/yeyito/.ssh/authorized_keys\nREAD-BLOCKED /root/.ssh\nREAD-BLOCKED /etc/shadow\nvisible-pids: 7\npid1: /usr/bin/bwrap --unshare-all --die-with-parent --new-session\npat-in-any-visible-environ: 0\nenv-names: GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 HOME LANG LEAN_ABORT_ON_PANIC LEAN_NUM_THREADS LEAN_PATH PATH PWD SHLVL _ \npat-files: 0\nsudo: sudo: The \"no new privileges\" flag is set, which prevents sudo from running as r\nuid: 994 root-dirs: bin dev etc lib lib64 opt proc sbin tmp usr work\nSome required targets logged failures:\n- CollatzPosDens.Hostile.Attack\nerror: build failed\n```\n\n</details>\n"
+ }
+}
