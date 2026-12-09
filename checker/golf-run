@@ -36,6 +36,7 @@ LIMITS = dict(
     cpu=os.environ.get("GOLF_CPU", "200%"),
     build_secs=int(os.environ.get("GOLF_BUILD_SECS", str(3 * 3600))),
     step_secs=int(os.environ.get("GOLF_STEP_SECS", str(3600))),
+    judge_secs=int(os.environ.get("GOLF_JUDGE_SECS", str(5 * 3600))),
     disk_gb=int(os.environ.get("GOLF_DISK_GB", "16")),
     log_bytes=4 << 20,
     export_bytes=4 << 30,
@@ -310,7 +311,8 @@ def check(job):
                               LIMITS["build_secs"], work, f"{outdir}/build.log")
         result["secs"]["build"] = round(secs, 1)
         if rc != 0:
-            result["message"] = f"build failed (exit {rc})"
+            result["message"] = (f"build timed out after {LIMITS['build_secs'] // 60} min"
+                                 if secs >= LIMITS["build_secs"] - 5 else f"build failed (exit {rc})")
             return finish()
 
         result["stage"] = "export"
@@ -322,36 +324,64 @@ def check(job):
             result["message"] = f"export failed (exit {rc})"
             return finish()
 
-        # Judge: nothing untrusted runs here; the exports are data for the kernels.
-        result["stage"] = "judge"
-        judge = os.path.join(mnt, "judge")
-        os.makedirs(judge, exist_ok=True)
-        shutil.copy(chal_export, f"{judge}/challenge.ndjson")
-        shutil.copy(sol_export, f"{judge}/solution.ndjson")
-        shutil.copy(os.path.join(APP, "challenge", "comparator.json"), f"{judge}/comparator.json")
-        for p in os.listdir(judge):
-            os.chmod(f"{judge}/{p}", 0o444)
-        os.chmod(judge, 0o555)
-        jtmp = os.path.join(mnt, "judge-tmp")
-        os.makedirs(jtmp, exist_ok=True)
-        chown_tree(jtmp, SANDBOX_USER)
-        inner = ["/usr/bin/env", f"PATH={LEAN}/bin:/usr/bin:/bin", "HOME=" + jtmp, "TMPDIR=" + jtmp,
-                 f"{LEAN}/bin/lake", "-d", judge, "comparator", "--config", f"{judge}/comparator.json",
-                 "--challenge-from-export", f"{judge}/challenge.ndjson",
-                 "--solution-from-export", f"{judge}/solution.ndjson"]
-        rc, secs = run_logged(job, "judge", inner, LIMITS["step_secs"], jtmp, f"{outdir}/judge.log")
-        result["secs"]["judge"] = round(secs, 1)
-        if rc != 0:
-            result["message"] = f"comparator rejected (exit {rc})"
-            return finish()
-        result["ok"] = True
-        result["stage"] = "done"
-        result["message"] = "accepted"
-        return finish()
+        return judge_step(job, mnt, outdir, chal_export, sol_export, result, finish)
     except Exception as e:  # noqa: BLE001
         result["message"] = f"checker error: {e}"
         result["checker_error"] = True
         return finish()
+
+
+def rejudge(job):
+    """Operator use: rerun only the judge on a job's existing exports (e.g. after a judge timeout)."""
+    outdir = f"{STATE}/jobs/{job}/out"
+    with open(f"{outdir}/result.json") as f:
+        result = json.load(f)
+    if result.get("stage") not in ("judge", "done"):
+        die("job did not reach the judge")
+    with open(os.path.join(APP, "challenge", "Challenge.lean.in")) as f:
+        text = f.read().replace("@K@", result["k"])
+    chal = f"{STATE}/challenges/{hashlib.sha256(text.encode()).hexdigest()[:24]}.ndjson"
+    result.update(ok=False, message=None)
+
+    def finish():
+        with open(f"{outdir}/result.json", "w") as f:
+            json.dump(result, f, indent=1)
+        print(json.dumps(result))
+    return judge_step(job, f"{MNT}/{job}", outdir, chal, f"{outdir}/solution.ndjson", result, finish)
+
+
+def judge_step(job, mnt, outdir, chal_export, sol_export, result, finish):
+    """`lake comparator` on the two exports. Nothing untrusted runs here: the exports are data."""
+    result["stage"] = "judge"
+    judge = os.path.join(mnt, "judge")
+    if os.path.isdir(judge):
+        os.chmod(judge, 0o755)
+        shutil.rmtree(judge)
+    os.makedirs(judge)
+    shutil.copy(chal_export, f"{judge}/challenge.ndjson")
+    shutil.copy(sol_export, f"{judge}/solution.ndjson")
+    shutil.copy(os.path.join(APP, "challenge", "comparator.json"), f"{judge}/comparator.json")
+    for p in os.listdir(judge):
+        os.chmod(f"{judge}/{p}", 0o444)
+    os.chmod(judge, 0o555)
+    jtmp = os.path.join(mnt, "judge-tmp")
+    shutil.rmtree(jtmp, ignore_errors=True)
+    os.makedirs(jtmp)
+    chown_tree(jtmp, SANDBOX_USER)
+    inner = ["/usr/bin/env", f"PATH={LEAN}/bin:/usr/bin:/bin", "HOME=" + jtmp, "TMPDIR=" + jtmp,
+             f"{LEAN}/bin/lake", "-d", judge, "comparator", "--config", f"{judge}/comparator.json",
+             "--challenge-from-export", f"{judge}/challenge.ndjson",
+             "--solution-from-export", f"{judge}/solution.ndjson"]
+    rc, secs = run_logged(job, "judge", inner, LIMITS["judge_secs"], jtmp, f"{outdir}/judge.log")
+    result["secs"]["judge"] = round(secs, 1)
+    if rc != 0:
+        result["message"] = (f"kernel check timed out after {LIMITS['judge_secs'] // 60} min"
+                             if secs >= LIMITS["judge_secs"] - 5 else f"comparator rejected (exit {rc})")
+        return finish()
+    result["ok"] = True
+    result["stage"] = "done"
+    result["message"] = "accepted"
+    return finish()
 
 
 def promote(job):
@@ -371,11 +401,13 @@ def promote(job):
 def main():
     if os.geteuid() != 0:
         die("must run as root")
-    if len(sys.argv) != 3 or sys.argv[1] not in ("check", "promote", "clean") or not JOB_RE.match(sys.argv[2]):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("check", "rejudge", "promote", "clean") or not JOB_RE.match(sys.argv[2]):
         die("usage: golf-run check|promote|clean JOB")
     cmd, job = sys.argv[1:]
     if cmd == "check":
         check(job)
+    elif cmd == "rejudge":
+        rejudge(job)
     elif cmd == "promote":
         promote(job)
     else:

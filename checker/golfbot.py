@@ -276,7 +276,7 @@ def process(pr, state, records):
         return
 
     t0 = time.time()
-    r = runner("check", job, timeout=5 * 3600)
+    r = runner("check", job, timeout=9 * 3600)
     try:
         res = json.loads(r.stdout.strip().splitlines()[-1])
     except Exception:  # noqa: BLE001

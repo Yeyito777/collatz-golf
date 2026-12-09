@@ -36,5 +36,6 @@ if [[ "$ALLOC" == None ]]; then
 fi
 aws ec2 associate-address --instance-id "$INSTANCE" --allocation-id "$ALLOC" >/dev/null
 IP="$(aws ec2 describe-addresses --allocation-ids "$ALLOC" --query 'Addresses[0].PublicIp' --output text)"
-# IMDS is turned off by bootstrap once cloud-init has read the user data.
+# After bootstrap: touch /etc/cloud/cloud-init.disabled on the box, then
+#   aws ec2 modify-instance-metadata-options --instance-id $INSTANCE --http-endpoint disabled
 echo "instance=$INSTANCE ip=$IP ami=$AMI sg=$SG type=$TYPE"

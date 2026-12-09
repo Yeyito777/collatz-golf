@@ -63,7 +63,8 @@ For every new head commit of an open PR:
 6. **Judge.** `lake comparator --challenge-from-export … --solution-from-export …` with
    `challenge/comparator.json`: `collatz_golf` must have exactly the challenge's statement, use no
    axioms beyond `propext`, `Quot.sound` and `Classical.choice` (so no `sorry`, no `native_decide`,
-   no custom axioms), and be accepted by Lean's kernel and by nanoda.
+   no custom axioms), and its whole dependency closure must replay through Lean's kernel
+   (`leanchecker`).
 
 The result is posted on the PR. A passing PR is merged and the leaderboard updates.
 
