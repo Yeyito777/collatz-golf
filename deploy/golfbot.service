@@ -10,11 +10,9 @@ ExecStart=/usr/bin/python3 -I /opt/golf/app/checker/golfbot.py
 Restart=always
 RestartSec=30
 Environment=GOLF_REPO=Yeyito777/collatz-golf
-# sudo (for golf-run) needs privilege escalation, so no NoNewPrivileges here.
-ProtectSystem=full
-ProtectHome=yes
-PrivateTmp=yes
-ReadWritePaths=/var/lib/golf /srv/golf
+# No mount-namespace options (ProtectSystem, PrivateTmp, ...): golf-run, started through sudo,
+# mounts the per-job disk images, and those mounts must be visible to the sandbox units systemd
+# starts outside this service. sudo also needs privilege escalation, so no NoNewPrivileges.
 
 [Install]
 WantedBy=multi-user.target

@@ -303,7 +303,11 @@ def process(pr, state, records):
             comment(n, body)
             log(f"PR #{n}: checker error {res.get('message')}")
             runner("clean", job)
-            return  # not marked seen: retried on the next poll
+            tries = state.setdefault("errors", {}).get(head_sha, 0) + 1
+            state["errors"][head_sha] = tries
+            if tries >= 3:  # give up on this commit until a new push
+                state["seen"][head_sha] = dict(result, verdict="checker-error", reason=res.get("message"))
+            return
         body = (f"**Rejected** (`{head_sha[:12]}`): {res.get('message')}.\n\n{head}\n\n"
                 f"Stage: `{stage_name}`. Time: {timing}.\n\n<details><summary>{logname} (tail)</summary>\n\n"
                 f"{fence(tail)}\n\n</details>\n")
