@@ -6,9 +6,25 @@
    "name": "AxiomMath (Kenny Lau)",
    "date": "2026-10-14",
    "links": [
-    {"label": "paper", "url": "https://hexagonmath.org/abs/2610.00249"},
-    {"label": "Lean", "url": "https://github.com/AxiomMath/CollatzPositiveDensity"}
+    {
+     "label": "paper",
+     "url": "https://hexagonmath.org/abs/2610.00249"
+    },
+    {
+     "label": "Lean",
+     "url": "https://github.com/AxiomMath/CollatzPositiveDensity"
+    }
    ]
+  },
+  {
+   "k": "2^161",
+   "x": 161.0,
+   "name": "Yeyito",
+   "login": "Yeyito777",
+   "date": "2026-12-09",
+   "pr": 1,
+   "pr_url": "https://github.com/Yeyito777/collatz-golf/pull/1",
+   "commit": "ac0d882c5363eb160f8d37b087da226310b17a20"
   }
  ]
 }
